@@ -29,8 +29,13 @@ const dom = {
   clearButton: $("#clear-button"),
   form: $("#question-form"),
   question: $("#question"),
-  submit: $('button[type="submit"]'),
+  submit: $("#ask-submit"),
+  submitLabel: $("#submit-label"),
+  suggestions: $("#suggestions"),
+  emptyState: $("#empty-state"),
   sampleQuestions: $("#sample-questions"),
+  moreSuggestions: $("#more-suggestions"),
+  extraQuestions: $("#extra-questions"),
   result: $("#result"),
   feedback: $("#feedback"),
 };
@@ -89,7 +94,7 @@ function setBusy(message) {
   state.busy = Boolean(message);
   dom.workspace.setAttribute("aria-busy", state.busy ? "true" : "false");
   dom.submit.disabled = state.busy;
-  dom.clearButton.disabled = state.busy;
+  dom.clearButton.disabled = state.busy || (!state.result && state.feedback.length === 0);
   if (message) setStatus(message, "busy");
 }
 
@@ -161,7 +166,7 @@ function updateStatus() {
     setStatus("请选择内置语料，或上传自己的笔记。");
     return;
   }
-  setStatus(`已载入 ${state.corpusNames.length} 份笔记，共 ${state.chunkCount} 个段落；检索只在这个浏览器里完成。`);
+  setStatus(`已载入 ${state.corpusNames.length} 份笔记 · ${state.chunkCount} 个段落`, "ready");
 }
 
 function clearCorpus() {
@@ -247,13 +252,16 @@ async function loadCorpusFromUI() {
 function renderResult() {
   dom.result.replaceChildren();
   const result = state.result;
-  if (!result) {
-    dom.result.hidden = true;
-    return;
-  }
-  dom.result.hidden = false;
+  dom.emptyState.hidden = Boolean(result);
+  dom.result.hidden = !result;
+  if (!result) return;
+
+  const title = result.answer ? "AI 回答" : "检索结果";
   dom.result.append(
-    h("h2", { class: "result__title", text: "本次结果" }),
+    h("header", { class: "result__header" }, [
+      h("h2", { class: "result__title", text: title }),
+      h("p", { class: "result__meta", text: `耗时 ${result.seconds.toFixed(2)} 秒` }),
+    ]),
     h("p", { class: "result__question", text: result.question }),
   );
 
@@ -262,39 +270,61 @@ function renderResult() {
   } else if (result.answer) {
     dom.result.append(h("p", { class: "answer", text: result.answer.answer }));
     if (result.answer.citations.length > 0) {
-      dom.result.append(h("p", {
-        class: "citations",
-        text: `回答引用：${result.answer.citations.join("、")}`,
-      }));
+      const citationList = h("p", { class: "citations" }, ["回答引用"]);
+      // 引用跳至本次结果对应的原文卡片。用 DOM 节点显示内容，避免解释上传文本或模型输出中的 HTML。
+      for (const id of result.answer.citations) {
+        const index = result.hits.findIndex(({ chunk }) => chunk.id === id);
+        if (index < 0) continue;
+        const target = `evidence-${index + 1}`;
+        citationList.append(h("a", {
+          href: `#${target}`,
+          text: `[${id}]`,
+          onclick: (event) => {
+            event.preventDefault();
+            const evidence = document.getElementById(target);
+            evidence.open = true;
+            evidence.querySelector("summary").focus({ preventScroll: true });
+            evidence.scrollIntoView({ block: "nearest" });
+          },
+        }));
+      }
+      dom.result.append(citationList);
     }
-    dom.result.append(h("p", { class: "citations", text: "引用编号已检查；原文是否真正支持结论仍需你核对。" }));
+    dom.result.append(h("p", { class: "citations", text: "请对照引用原文，核对它是否支持回答。" }));
   } else if (result.hits.length === 0) {
     dom.result.append(h("p", {
       class: "alert alert--info",
-      text: "没有找到达到阈值的段落。请调整问题、补充笔记或降低阈值。",
-    }));
-  } else {
-    dom.result.append(h("p", {
-      class: "alert alert--info",
-      text: "当前为检索模式：下面显示匹配原文，没有调用大模型。",
+      text: "没有匹配的段落。试试改写问题、补充笔记，或在检索参数里调低最低匹配分数。",
     }));
   }
 
-  for (const hit of result.hits) {
-    const { chunk } = hit;
-    const label = `[${chunk.id}] ${chunk.source} · ${chunk.section} · 行 ${chunk.startLine}–${chunk.endLine} · 匹配 ${hit.score.toFixed(3)}`;
-    dom.result.append(h("details", { class: "hit", open: true }, [
-      h("summary", { text: label }),
+  if (result.hits.length > 0) {
+    dom.result.append(h("div", { class: "result__sources" }, [
+      h("h3", { text: "相关原文" }),
+      h("p", { class: "result__meta", text: `${result.hits.length} 个匹配段落` }),
+    ]));
+  }
+  for (const [index, { chunk, score }] of result.hits.entries()) {
+    dom.result.append(h("details", { id: `evidence-${index + 1}`, class: "hit", open: index === 0 }, [
+      h("summary", {}, [
+        h("span", { class: "hit__number", text: `${index + 1}` }),
+        h("span", { class: "hit__caption" }, [
+          h("strong", { class: "hit__title", text: chunk.source }),
+          h("span", {
+            class: "hit__meta",
+            text: `${chunk.section} · 行 ${chunk.startLine}–${chunk.endLine} · 匹配 ${score.toFixed(3)} · [${chunk.id}]`,
+          }),
+        ]),
+      ]),
       h("pre", { text: chunk.text }),
     ]));
   }
-
-  dom.result.append(h("p", { class: "result__meta", text: `本次耗时：${result.seconds.toFixed(2)} 秒` }));
 }
 
-function renderFeedback() {
+function renderFeedback(message = "") {
   dom.feedback.replaceChildren();
   const hasResult = Boolean(state.result && !state.result.error);
+  dom.clearButton.disabled = state.busy || (!state.result && state.feedback.length === 0);
   if (!hasResult && state.feedback.length === 0) {
     dom.feedback.hidden = true;
     return;
@@ -304,6 +334,7 @@ function renderFeedback() {
   if (hasResult) {
     const ratingName = `rating-${Math.random().toString(36).slice(2, 8)}`;
     const commentId = `comment-${Math.random().toString(36).slice(2, 8)}`;
+    const notice = h("p", { class: "feedback__notice", role: "status", text: message });
     const form = h("div", { class: "feedback" }, [
       h("h3", { text: "这次结果有帮助吗？" }),
       h("div", { class: "feedback__row" }, [
@@ -326,7 +357,8 @@ function renderFeedback() {
           onclick: () => {
             const rating = form.querySelector("input[type=radio]:checked")?.value;
             if (!rating) {
-              showAlert("warn", "请选择“有帮助”或“没帮助”。");
+              notice.dataset.tone = "warn";
+              notice.textContent = "请选择“有帮助”或“没帮助”。";
               return;
             }
             const comment = form.querySelector("input[type=text]").value;
@@ -342,22 +374,23 @@ function renderFeedback() {
               rating,
               comment,
             });
-            clearAlerts();
-            showAlert("info", "已记录到当前会话，可在下方下载。");
-            renderFeedback();
+            renderFeedback("已记录到当前会话，可在下方下载。");
+            $("#download-feedback").focus();
           },
         }),
+        notice,
       ]),
     ]);
     dom.feedback.append(form);
   }
 
   if (state.feedback.length > 0) {
-    dom.feedback.append(h("div", { class: "feedback__actions", style: "margin-top: 12px" }, [
+    dom.feedback.append(h("div", { class: "feedback__actions" }, [
       h("button", {
         class: "button button--ghost button--small",
         type: "button",
         text: "下载本次会话反馈 JSON",
+        id: "download-feedback",
         onclick: downloadFeedback,
       }),
     ]));
@@ -436,10 +469,17 @@ async function handleSubmit(event) {
 
 function renderChips() {
   dom.sampleQuestions.replaceChildren();
+  dom.extraQuestions.replaceChildren();
+  dom.moreSuggestions.open = false;
   const corpus = state.corpora.get(selectedSource());
   const questions = corpus?.questions || [];
-  for (const question of questions) {
-    dom.sampleQuestions.append(h("button", {
+  dom.suggestions.hidden = questions.length === 0;
+  const visibleCount = 3;
+  dom.moreSuggestions.hidden = questions.length <= visibleCount;
+  // 先展示少量示例，避免小屏上示例列表把检索结果推到页面下方。
+  for (const [index, question] of questions.entries()) {
+    const container = index < visibleCount ? dom.sampleQuestions : dom.extraQuestions;
+    container.append(h("button", {
       class: "chip",
       type: "button",
       text: question,
@@ -457,8 +497,14 @@ function syncSourceControls() {
   dom.uploadArea.hidden = !upload;
   dom.fileInput.disabled = !upload;
   dom.corpusHint.textContent = upload
-    ? "只接受 UTF-8 的 .txt / .md；文件不会离开这个浏览器。"
+    ? "支持 UTF-8 的 TXT 和 Markdown。"
     : (state.corpora.get(source)?.description || "正在准备内置语料…");
+}
+
+function syncModeControls() {
+  const useAI = selectedMode() === "ai";
+  dom.aiSettings.hidden = !useAI;
+  dom.submitLabel.textContent = useAI ? "生成回答" : "检索原文";
 }
 
 function bindEvents() {
@@ -478,7 +524,7 @@ function bindEvents() {
   });
   for (const radio of dom.modeRadios) {
     radio.addEventListener("change", () => {
-      dom.aiSettings.hidden = selectedMode() !== "ai";
+      syncModeControls();
       syncContext();
     });
   }
@@ -495,6 +541,7 @@ function bindEvents() {
     clearAlerts();
     renderResult();
     renderFeedback();
+    dom.question.focus();
   });
 }
 
@@ -537,17 +584,21 @@ async function loadCorpora() {
       }
     }
     dom.sourceRadios.find((radio) => radio.value === "upload").checked = true;
-    showAlert("warn", "内置语料没有加载成功（本地预览时请先运行 scripts/build_site.py）。请上传自己的 .md / .txt 笔记。");
+    showAlert("warn", "内置语料没有加载成功。你仍然可以上传自己的 TXT 或 Markdown 笔记。");
   }
 }
 
 async function init() {
-  dom.aiSettings.hidden = true;
+  syncModeControls();
+  setBusy("正在准备示例笔记…");
   bindEvents();
   await loadCorpora();
   syncSourceControls();
   renderChips();
-  await loadCorpusFromUI();
+  setBusy(null);
+  // 保留内置资料加载失败的提示，用户仍可自行选择文件。
+  if (state.corpora.size > 0 || dom.fileInput.files.length > 0) await loadCorpusFromUI();
+  else updateStatus();
 }
 
 init();
