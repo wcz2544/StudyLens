@@ -10,7 +10,6 @@ GitHub Actions 会在部署前执行本脚本；本地预览同样先构建再�
 from __future__ import annotations
 
 import argparse
-import csv
 import json
 import shutil
 import sys
@@ -25,23 +24,15 @@ PUBLIC_NOTES = ROOT / "data" / "public_notes"
 NOTE_DIRS = (SAMPLE_NOTES, OPEN_CORPUS / "notes", PUBLIC_NOTES)
 REQUIRED = ("index.html", "assets/app.js", "assets/core.js", "assets/model.js", "assets/styles.css")
 
-# 问句示例只用于按钮，不代表评测口径；完整评测见 scripts/evaluate_bundled.py。
-SAMPLE_NOTE_QUESTIONS = (
-    "SC 和 SCL 译码有什么区别？",
-    "分段长度和重叠是多少？",
-    "误比特率 BER 和误帧率 FER 有什么区别？",
-)
-OPEN_CORPUS_QUESTIONS = (
-    "LBS 的英文全称是什么？",
+# 前三条直接展示，选用内置笔记中有出处的日常问题。
+SUGGESTED_QUESTIONS = (
+    "复习卡片要写哪些内容？",
+    "周报的截止时间是什么时候？",
+    "怎样保存这次反馈？",
+    "环境信息需要记录哪些内容？",
+    "当面答疑在哪间教室？",
     "调度员、值守员和审核员分别负责什么？",
-    "每周几整理信标日志？每周几自测？",
 )
-PUBLIC_NOTE_QUESTIONS = (
-    "所有权有哪三条规则？",
-    "同一作用域里可以同时存在几个可变引用？",
-    "列表推导式的基本写法是什么？",
-)
-MAX_CORPUS_QUESTIONS = 6
 
 
 def _check_target(output: Path) -> None:
@@ -65,23 +56,6 @@ def _read_notes(directory: Path) -> list[dict]:
     return files
 
 
-def _open_corpus_questions(limit: int) -> list[str]:
-    path = OPEN_CORPUS / "questions.csv"
-    if not path.is_file():
-        return []
-    questions: list[str] = []
-    # 优先取有明确证据的单段题与多段题；缺证题留作人工体验，不放进示例按钮。
-    for kind in ("single", "multi"):
-        with path.open(encoding="utf-8-sig", newline="") as stream:
-            for row in csv.DictReader(stream):
-                question = (row.get("question") or "").strip()
-                if row.get("kind") == kind and question and question not in questions:
-                    questions.append(question)
-                if len(questions) >= limit:
-                    return questions
-    return questions
-
-
 def _corpora_payload() -> dict:
     """网页只提供一套内置语料：示例笔记、虚构语料与公开资料合并成一个索引。"""
     files: list[dict] = []
@@ -90,16 +64,6 @@ def _corpora_payload() -> dict:
             files.extend(_read_notes(directory))
     if not files:
         raise SystemExit("内置语料为空，静态版的默认体验会失效。")
-    questions = [
-        *SAMPLE_NOTE_QUESTIONS,
-        *_open_corpus_questions(2),
-        *PUBLIC_NOTE_QUESTIONS,
-        *OPEN_CORPUS_QUESTIONS[:1],
-    ]
-    unique: list[str] = []
-    for question in questions:
-        if question not in unique:
-            unique.append(question)
     return {
         "generated_from": " + ".join(str(directory.relative_to(ROOT)).replace("\\", "/") for directory in NOTE_DIRS),
         "corpora": [
@@ -107,7 +71,7 @@ def _corpora_payload() -> dict:
                 "id": "sample_notes",
                 "label": "内置示例笔记",
                 "description": "项目自带的示例笔记与公开资料：学习方法、检索实验、译码入门、灯塔调度、Rust 与 Python 教程。",
-                "questions": unique,
+                "questions": list(SUGGESTED_QUESTIONS),
                 "files": files,
             }
         ],

@@ -249,6 +249,34 @@ async function loadCorpusFromUI() {
   }
 }
 
+function renderAnswer(text) {
+  const lines = text.split(/\r?\n/u).map((line) => line.trim()).filter(Boolean);
+  const marker = /^(?:\d{1,2}[.)]\s+|\d{1,2}[、）]\s*|[-*]\s+)(\S.*)$/u;
+  const points = lines.map((line) => marker.exec(line)?.[1]);
+  if (points.length > 1 && points.every(Boolean)) {
+    return h("ol", { class: "answer answer--list" }, points.map((point) => h("li", { text: point })));
+  }
+  return h("p", { class: "answer", text });
+}
+
+function renderExcerpt(text) {
+  const plain = text.trim().replace(/^(?: {0,3}#{1,6}[ \t]+[^\n]+\n\s*)+/u, "");
+  // 只排版格式明确的单段正文。引文、代码和表格等继续按原样显示。
+  if (/[\n\r\[\]()（）【】{}<>|$`"'“”‘’「」『』]/u.test(plain)) {
+    return h("pre", { text });
+  }
+  const points = plain.split("；").map((part) => part.trim());
+  if (points.length < 2 || points.some((part) => !part)) return h("pre", { text });
+
+  return h("div", { class: "hit__reading" }, [
+    h("ol", { class: "excerpt-points", "aria-label": "原文分点" }, points.map((part) => h("li", { text: part }))),
+    h("details", { class: "hit__original" }, [
+      h("summary", { text: "查看完整原文" }),
+      h("pre", { text }),
+    ]),
+  ]);
+}
+
 function renderResult() {
   dom.result.replaceChildren();
   const result = state.result;
@@ -268,7 +296,7 @@ function renderResult() {
   if (result.error) {
     dom.result.append(h("p", { class: "alert alert--error", role: "alert", text: result.error }));
   } else if (result.answer) {
-    dom.result.append(h("p", { class: "answer", text: result.answer.answer }));
+    dom.result.append(renderAnswer(result.answer.answer));
     if (result.answer.citations.length > 0) {
       const citationList = h("p", { class: "citations" }, ["回答引用"]);
       // 引用跳至本次结果对应的原文卡片。用 DOM 节点显示内容，避免解释上传文本或模型输出中的 HTML。
@@ -316,87 +344,89 @@ function renderResult() {
           }),
         ]),
       ]),
-      h("pre", { text: chunk.text }),
+      renderExcerpt(chunk.text),
     ]));
   }
 }
 
 function renderFeedback(message = "") {
   dom.feedback.replaceChildren();
-  const hasResult = Boolean(state.result && !state.result.error);
-  dom.clearButton.disabled = state.busy || (!state.result && state.feedback.length === 0);
-  if (!hasResult && state.feedback.length === 0) {
-    dom.feedback.hidden = true;
-    return;
-  }
-  dom.feedback.hidden = false;
+  const result = state.result;
+  const hasResult = Boolean(result && !result.error);
+  const hasFeedback = state.feedback.length > 0;
+  dom.clearButton.disabled = state.busy || (!result && !hasFeedback);
+  dom.feedback.hidden = !hasResult && !hasFeedback;
+  if (dom.feedback.hidden) return;
+
+  const row = h("div", { class: "feedback__row" });
+  const notice = h("p", { class: "feedback__notice", role: "status", text: message });
+  dom.feedback.append(row, notice);
 
   if (hasResult) {
-    const ratingName = `rating-${Math.random().toString(36).slice(2, 8)}`;
-    const commentId = `comment-${Math.random().toString(36).slice(2, 8)}`;
-    const notice = h("p", { class: "feedback__notice", role: "status", text: message });
-    const form = h("div", { class: "feedback" }, [
-      h("h3", { text: "这次结果有帮助吗？" }),
-      h("div", { class: "feedback__row" }, [
-        h("label", { class: "choice" }, [
-          h("input", { type: "radio", name: ratingName, value: "有帮助" }),
-          h("span", { text: "有帮助" }),
-        ]),
-        h("label", { class: "choice" }, [
-          h("input", { type: "radio", name: ratingName, value: "没帮助" }),
-          h("span", { text: "没帮助" }),
-        ]),
-      ]),
-      h("label", { class: "field__label", for: commentId, text: "原因（可选）" }),
-      h("input", { type: "text", id: commentId, maxlength: 300, placeholder: "例如：引用的段落没有直接回答这个问题" }),
-      h("div", { class: "feedback__actions" }, [
-        h("button", {
-          class: "button button--small",
-          type: "button",
-          text: "记录反馈",
-          onclick: () => {
-            const rating = form.querySelector("input[type=radio]:checked")?.value;
-            if (!rating) {
-              notice.dataset.tone = "warn";
-              notice.textContent = "请选择“有帮助”或“没帮助”。";
-              return;
-            }
-            const comment = form.querySelector("input[type=text]").value;
-            state.feedback.push({
-              time_utc: new Date().toISOString(),
-              question: state.result.question,
-              mode: state.result.mode,
-              corpus_hash: state.result.corpusHash,
-              answer: state.result.answer,
-              error: state.result.error,
-              retrieved_ids: state.result.hits.map((hit) => hit.chunk.id),
-              seconds: state.result.seconds,
-              rating,
-              comment,
-            });
-            renderFeedback("已记录到当前会话，可在下方下载。");
-            $("#download-feedback").focus();
-          },
-        }),
-        notice,
-      ]),
+    const comment = h("input", { type: "text", id: "feedback-comment", maxlength: 300 });
+    const reason = h("div", { class: "feedback__reason", id: "feedback-reason", hidden: true }, [
+      h("label", { class: "field__label", for: "feedback-comment", text: "原因（可选）" }),
+      comment,
     ]);
-    dom.feedback.append(form);
+    const reasonButton = h("button", {
+      class: "feedback__link",
+      type: "button",
+      "aria-expanded": "false",
+      "aria-controls": "feedback-reason",
+      text: "补充原因",
+      onclick: () => {
+        reason.hidden = !reason.hidden;
+        reasonButton.setAttribute("aria-expanded", String(!reason.hidden));
+        reasonButton.textContent = reason.hidden ? "补充原因" : "收起原因";
+        if (!reason.hidden) comment.focus();
+      },
+    });
+    const ratings = h("div", { class: "feedback__ratings", role: "group", "aria-labelledby": "feedback-label" }, [
+      h("span", { id: "feedback-label", text: "结果有帮助吗？" }),
+      ...["有帮助", "没帮助"].map((rating) => h("label", { class: "choice" }, [
+        h("input", { type: "radio", name: "feedback-rating", value: rating }),
+        h("span", { text: rating }),
+      ])),
+    ]);
+    const save = h("button", {
+      class: "button button--ghost button--small",
+      type: "button",
+      text: "记录反馈",
+      onclick: () => {
+        const selected = ratings.querySelector("input:checked");
+        if (!selected) {
+          notice.dataset.tone = "warn";
+          notice.textContent = "请先选择有帮助或没帮助。";
+          ratings.querySelector("input").focus();
+          return;
+        }
+        state.feedback.push({
+          time_utc: new Date().toISOString(),
+          question: result.question,
+          mode: result.mode,
+          corpus_hash: result.corpusHash,
+          answer: result.answer,
+          error: result.error,
+          retrieved_ids: result.hits.map((hit) => hit.chunk.id),
+          seconds: result.seconds,
+          rating: selected.value,
+          comment: comment.value,
+        });
+        renderFeedback("已记录，可在刷新前下载。");
+        $("#download-feedback").focus();
+      },
+    });
+    row.append(ratings, reasonButton, reason, save);
   }
 
-  if (state.feedback.length > 0) {
-    dom.feedback.append(h("div", { class: "feedback__actions" }, [
-      h("button", {
-        class: "button button--ghost button--small",
-        type: "button",
-        text: "下载本次会话反馈 JSON",
-        id: "download-feedback",
-        onclick: downloadFeedback,
-      }),
-    ]));
-    dom.feedback.append(h("p", {
-      class: "hint",
-      text: "反馈只保存在当前标签页；关闭或刷新页面后会丢失，请及时下载。",
+  if (hasFeedback) {
+    row.append(h("button", {
+      class: "feedback__link",
+      type: "button",
+      text: "下载反馈",
+      "aria-label": "下载本次会话反馈 JSON",
+      id: "download-feedback",
+      onclick: downloadFeedback,
     }));
   }
 }
