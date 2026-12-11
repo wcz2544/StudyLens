@@ -11,6 +11,13 @@ COPY app.py ./
 COPY evaluate_rag.py ./
 COPY evaluation/rag_cases.jsonl ./evaluation/rag_cases.jsonl
 COPY data/sample_notes ./data/sample_notes
+COPY data/open_corpus/notes ./data/open_corpus/notes
+COPY data/public_notes ./data/public_notes
+COPY data/fpga_notes ./data/fpga_notes
+COPY evaluation/citation_cases.jsonl evaluation/fpga_cases.jsonl ./evaluation/
+COPY scripts/build_site.py ./scripts/build_site.py
+COPY web ./web
+RUN python -B scripts/build_site.py
 COPY .streamlit ./.streamlit
 USER appuser
 CMD ["python", "-m", "uvicorn", "studylens.api:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--no-access-log", "--limit-concurrency", "16"]

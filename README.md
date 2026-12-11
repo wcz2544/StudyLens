@@ -1,6 +1,6 @@
 # StudyLens
 
-StudyLens 是个笔记检索工具。上传 TXT 或 Markdown，输入问题，就能看到相关段落、文件名和原文行号。需要整理成一段回答时，可以开启 AI 问答，点引用回看原文。
+StudyLens 有两个独立入口。**查笔记**适合临时查找 TXT 或 Markdown 中的相关段落。**通信实验助手**适合查询长期维护的实验知识库，并核对回答引用，也可以试用示例资料、检索对比和评测案例。
 
 [在线体验](https://wcz2544.github.io/StudyLens/) · [自建评测集](#自建评测集) · [部署与运维](docs/部署与运维.md)
 
@@ -9,6 +9,8 @@ StudyLens 是个笔记检索工具。上传 TXT 或 Markdown，输入问题，�
 打开在线版，保留 **内置示例**，输入「SC 和 SCL 译码有什么区别？」然后点 **检索原文**。在结果里展开 `03_译码入门.md`，就能看到对应的译码说明。这个过程不需要 API Key。
 
 改用 **我的笔记** 可以检索自己的文件。原文检索在浏览器里完成。开启 AI 问答并同意发送资料后，浏览器会把问题和检索到的片段发给配置的模型服务商。
+
+在 **通信实验助手 → 资料库** 里选择 **FPGA 工程笔记**，可阅读 Vivado 流程、AXI4-Stream、CDC、XDC、时序、资源推断、ILA 和 Polar 译码性能测量 8 篇笔记。每篇保留官方参考链接。**评测案例** 里的 10 道 FPGA 题直接查询这组资料。[FPGA 笔记](data/fpga_notes/) · [FPGA 题集](evaluation/fpga_cases.jsonl)
 
 ## 自建评测集
 
@@ -34,7 +36,22 @@ python -m venv .venv
 .\.venv\Scripts\python.exe scripts\build_site.py --serve
 ```
 
-终端会显示静态预览地址。要用 PDF、Word 或图片，运行下列命令打开 Streamlit 版。图片和扫描 PDF 需要 [Tesseract](docs/部署与运维.md)。
+终端显示的静态预览包含两个入口。查笔记、内置资料和评测可直接使用。实验问答需要启动知识库服务。
+
+### 接入实验知识库
+
+在已有 RAG 运行环境和 `.env.rag` 的情况下，在仓库根目录运行下列命令。先结束占用该端口的静态预览，或给 API 选一个可用端口。
+
+```powershell
+.\.venv\Scripts\python.exe -B scripts\build_site.py
+.\.venv\Scripts\python.exe -B -m uvicorn studylens.api:app --env-file .env.rag --host 127.0.0.1 --port 8000 --workers 1 --no-access-log --limit-concurrency 16
+```
+
+在浏览器访问 `http://127.0.0.1:8000/assistant.html`，输入只读访问凭据并连接资料库。先通过管理入口导入可用于实验问答的资料。[知识库配置与部署](docs/部署与运维.md)
+
+### 使用 Streamlit
+
+要管理持久知识库或使用 PDF、Word、图片解析，可运行 Streamlit。图片和扫描 PDF 需要 [Tesseract](docs/部署与运维.md)。
 
 ```powershell
 .\.venv\Scripts\python.exe -m streamlit run app.py

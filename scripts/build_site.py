@@ -4,8 +4,7 @@ GitHub Actions 会在部署前执行本脚本；本地预览同样先构建再�
 
     python scripts/build_site.py --serve
 
-构建只复制文件、读取 data/sample_notes 与 data/open_corpus 并写入 samples.json，
-不执行任何网络请求。
+构建从仓库中的公开资料和评测用例生成 JSON，不执行任何网络请求。
 """
 from __future__ import annotations
 
@@ -21,8 +20,16 @@ WEB = ROOT / "web"
 SAMPLE_NOTES = ROOT / "data" / "sample_notes"
 OPEN_CORPUS = ROOT / "data" / "open_corpus"
 PUBLIC_NOTES = ROOT / "data" / "public_notes"
+FPGA_NOTES = ROOT / "data" / "fpga_notes"
 NOTE_DIRS = (SAMPLE_NOTES, OPEN_CORPUS / "notes", PUBLIC_NOTES)
-REQUIRED = ("index.html", "assets/app.js", "assets/core.js", "assets/model.js", "assets/styles.css")
+CASE_SET = ROOT / "evaluation" / "citation_cases.jsonl"
+PUBLISHED_CASE_IDS = ("C03", "C05", "C06")
+FPGA_CASE_SET = ROOT / "evaluation" / "fpga_cases.jsonl"
+REQUIRED = (
+    "index.html", "assistant.html", "samples.json", "assistant-cases.json",
+    "assets/app.js", "assets/core.js", "assets/model.js", "assets/styles.css",
+    "assets/assistant.js", "assets/assistant.css",
+)
 
 # 前三条直接展示，选用内置笔记中有出处的日常问题。
 SUGGESTED_QUESTIONS = (
@@ -78,8 +85,45 @@ def _corpora_payload() -> dict:
     }
 
 
+def _assistant_cases() -> list[dict]:
+    """只发布交互所用的三个教学案例及其资料。"""
+    selected = {}
+    for line in CASE_SET.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        case = json.loads(line)
+        if case["id"] in PUBLISHED_CASE_IDS:
+            selected[case["id"]] = {
+                key: case[key] for key in (
+                    "id", "question", "documents", "expected_action", "expected_evidence", "rubric",
+                )
+            }
+    return [selected[case_id] for case_id in PUBLISHED_CASE_IDS]
+
+
+def fpga_documents() -> list[dict]:
+    """用实际公开笔记索引 FPGA 专题案例，同时保留固定来源编号。"""
+    return [{"source_id": Path(note["name"]).stem, **note} for note in _read_notes(FPGA_NOTES)]
+
+
+def _assistant_payload() -> dict:
+    documents = fpga_documents()
+    cases = [json.loads(line) for line in FPGA_CASE_SET.read_text(encoding="utf-8").splitlines() if line.strip()]
+    if not cases or len({case["id"] for case in cases}) != len(cases):
+        raise ValueError("FPGA 评测集为空或题号重复。")
+    by_source = {doc["source_id"]: doc["text"] for doc in documents}
+    for case in cases:
+        if case["document_set"] != "fpga":
+            raise ValueError(f'{case["id"]} 未使用 FPGA 资料组。')
+        for key in case["expected_evidence"]:
+            if not key["quote"] or key["quote"] not in by_source.get(key["source_id"], ""):
+                raise ValueError(f'{case["id"]} 的标注引句未出现在 FPGA 原文。')
+    return {"cases": _assistant_cases(), "fpga": {"documents": documents, "cases": cases}}
+
+
 def build(output: Path) -> int:
     _check_target(output)
+    assistant_payload = _assistant_payload()
     if not (WEB / "index.html").is_file():
         raise SystemExit(f"找不到静态页面入口：{WEB / 'index.html'}")
     if output.exists():
@@ -90,17 +134,19 @@ def build(output: Path) -> int:
     (output / "samples.json").write_text(
         json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
+    (output / "assistant-cases.json").write_text(
+        json.dumps(assistant_payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
     # 部署产物不经过 Jekyll；保留该标记，便于改用分支发布时行为一致。
     (output / ".nojekyll").write_text("", encoding="utf-8")
 
     missing = [name for name in REQUIRED if not (output / name).is_file()]
-    missing += [] if (output / "samples.json").is_file() else ["samples.json"]
     if missing:
         raise SystemExit(f"构建产物缺少文件：{', '.join(missing)}")
 
     count = sum(1 for path in output.rglob("*") if path.is_file())
     summary = "、".join(f"{item['label']} {len(item['files'])} 份" for item in payload["corpora"])
-    print(f"已生成 {output}：{count} 个文件；内置语料：{summary}。")
+    print(f"已生成 {output}：{count} 个文件；{summary}、FPGA 工程笔记 {len(assistant_payload['fpga']['documents'])} 份。")
     return count
 
 

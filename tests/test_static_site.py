@@ -44,7 +44,18 @@ class BuildSiteTests(unittest.TestCase):
             self.assertEqual([item["id"] for item in samples["corpora"]], ["sample_notes"])
             published = samples["corpora"][0]
             self.assertEqual(len(published["files"]), 13)
-            # 页面只从 samples.json 取资料，不能把笔记目录或脚本带进发布产物。
+            fixtures = json.loads((output / "assistant-cases.json").read_text(encoding="utf-8"))
+            self.assertEqual([item["id"] for item in fixtures["cases"]], ["C03", "C05", "C06"])
+            self.assertTrue(all(item["documents"] for item in fixtures["cases"]))
+            fpga = fixtures["fpga"]
+            self.assertEqual(len(fpga["documents"]), 8)
+            self.assertEqual(len(fpga["cases"]), 10)
+            notes = {doc["source_id"]: doc["text"] for doc in fpga["documents"]}
+            for case in fpga["cases"]:
+                self.assertEqual(case["document_set"], "fpga")
+                for evidence in case["expected_evidence"]:
+                    self.assertIn(evidence["quote"], notes[evidence["source_id"]])
+            # 构建输出只含网页、资源和指定的公开数据。
             self.assertFalse((output / "notes").exists())
             self.assertFalse(any(output.rglob("*.py")))
 

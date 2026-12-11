@@ -13,6 +13,7 @@ from tempfile import TemporaryDirectory
 from time import perf_counter
 from uuid import uuid4
 
+from scripts.build_site import fpga_documents
 from studylens.documents import load_documents
 from studylens.retrieval import Retriever
 from studylens.rag.types import Evidence
@@ -49,10 +50,26 @@ def read_cases(path: Path) -> list[dict]:
     cases = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
     if not cases or len({row["id"] for row in cases}) != len(cases):
         raise ValueError("评测集为空或有重复题号。")
+    shared_fpga = None
     for case in cases:
+        if "document_set" in case:
+            if case["document_set"] != "fpga" or "documents" in case:
+                raise ValueError("评测资料组未知，或同时指定了独立资料。")
+            if shared_fpga is None:
+                shared_fpga = fpga_documents()
+            case["documents"] = shared_fpga
         if case["expected_action"] not in {"answer", "refuse", "clarify", "smalltalk"}:
             raise ValueError("评测集存在未知预期行为。")
     return cases
+
+
+def _dataset_fingerprint(path: Path, cases: list[dict]) -> str:
+    digest = hashlib.sha256(path.read_bytes())
+    # 外部笔记也属于题集。正文更新后，旧的人工评分不能套到新语料上。
+    corpora = {case["document_set"]: case["documents"] for case in cases if "document_set" in case}
+    if corpora:
+        digest.update(b"\0" + json.dumps(corpora, ensure_ascii=False, sort_keys=True).encode("utf-8"))
+    return digest.hexdigest()
 
 
 def _ratio(values: list[float]) -> float | None:
@@ -321,7 +338,7 @@ def main(argv=None) -> int:
         "schema_version": 2,
         "run_id": run_id, "created_at_utc": datetime.now(timezone.utc).isoformat(),
         "backend": args.backend, "model_evaluation": "实际调用" if args.with_model else "未运行",
-        "dataset_sha256": hashlib.sha256(args.cases.read_bytes()).hexdigest(),
+        "dataset_sha256": _dataset_fingerprint(args.cases, cases),
         "dataset_role": "synthetic_development_set_not_independent_test",
         "production_collection_cleanup": "not_applicable", "rows": [],
         "startup_error": None,

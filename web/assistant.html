@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#eef3f9">
+<title>通信实验助手 · StudyLens</title>
+<link rel="stylesheet" href="assets/assistant.css">
+</head>
+<body>
+<header class="top"><div class="shell">
+  <a class="brand" href="./"><span class="mark" aria-hidden="true">SL</span>StudyLens</a>
+  <nav class="entrances" aria-label="主入口">
+    <a href="./">查笔记</a>
+    <a href="assistant.html" aria-current="page">通信实验助手</a>
+  </nav>
+</div></header>
+<main class="shell">
+  <header class="hero">
+    <div><h1>通信实验助手</h1><p>查实验条件、比对资料并核对问答引用。</p></div>
+    <canvas id="signal" aria-hidden="true"></canvas>
+  </header>
+  <nav class="nav" aria-label="助手模块">
+    <button type="button" data-panel="ask" aria-current="page">实验问答</button>
+    <button type="button" data-panel="library">资料库</button>
+    <button type="button" data-panel="compare">检索对比</button>
+    <button type="button" data-panel="eval">评测案例</button>
+  </nav>
+  <section id="panel-ask" class="grid service-grid" data-view>
+    <aside class="side">
+      <h2>工作区连接</h2>
+      <p id="connection-state" class="connection-state" role="status">正在检查接口…</p>
+      <form id="connection-form" class="stack" hidden>
+        <div class="field">
+          <label for="reader-key">只读访问凭据</label>
+          <input class="input" type="password" id="reader-key" minlength="32" required autocomplete="off" spellcheck="false">
+        </div>
+        <button class="secondary" type="submit">连接资料库</button>
+      </form>
+      <button id="disconnect" class="subtle compact" type="button" hidden>退出本次连接</button>
+      <p id="connection-error" class="feedback" role="alert"></p>
+    </aside>
+    <div class="stack">
+      <form id="ask-form" class="card">
+        <h2>向实验知识库提问</h2>
+        <p id="ask-hint" class="hint">试着问一个实验条件或译码概念。</p>
+        <div class="field"><label for="query">你的问题</label>
+          <textarea class="input" id="query" maxlength="500" rows="2" required placeholder="例如：比较两组译码实验前，需要统一哪些条件？"></textarea>
+        </div>
+        <label class="consent"><input type="checkbox" id="external-consent" required><span>同意将问题和相关资料片段发送给服务端配置的模型</span></label>
+        <div class="row"><button type="submit" class="primary" id="ask-submit" disabled>查找依据并回答</button></div>
+      </form>
+      <div id="result" aria-live="polite"></div>
+    </div>
+  </section>
+  <section id="panel-library" class="stack" data-view hidden>
+    <div class="card">
+      <div class="row"><h2>工作区资料</h2><button class="secondary compact" type="button" id="refresh-library" disabled>刷新工作区</button></div>
+      <div id="workspace-library" aria-live="polite"></div>
+    </div>
+    <div class="card">
+      <div class="row"><h2>内置示例资料</h2><div class="control"><label for="library-scope">查看范围</label><select class="select" id="library-scope" disabled></select></div></div>
+      <p class="hint">打开文件可以查看原文和行号。评测示例与工作区资料独立。</p>
+    </div>
+    <div id="library-list" class="library-grid"></div>
+  </section>
+  <section id="panel-compare" class="stack" data-view hidden>
+    <form id="compare-form" class="card">
+      <div class="row"><h2>检索对比</h2><span class="badge">内置资料</span></div>
+      <p class="hint">用同一个问题比较两个资料范围。分数表示在各自范围内的匹配程度。</p>
+      <div class="field"><label for="compare-query">对比问题</label><div class="ask"><input id="compare-query" class="input" maxlength="500" required value="SC 的英文全称是什么？"><button type="submit" class="primary" id="compare-submit" disabled>运行对比</button></div></div>
+      <div class="controls">
+        <div class="control"><label for="compare-a">左侧范围</label><select class="select" id="compare-a"></select></div>
+        <div class="control"><label for="compare-b">右侧范围</label><select class="select" id="compare-b"></select></div>
+        <div class="control"><label for="compare-k">段落数</label><select class="select" id="compare-k"><option value="3">前 3 条</option><option value="5">前 5 条</option></select></div>
+      </div>
+    </form>
+    <div id="compare-result" class="compare-grid" aria-live="polite"></div>
+  </section>
+  <section id="panel-eval" class="stack" data-view hidden>
+    <div class="card">
+      <div class="row"><h2>评测案例</h2><button type="button" class="primary" id="run-eval" disabled>复跑案例</button></div>
+      <p class="hint">FPGA 题在整个工程资料组中查找。页面核对前 3 条结果中的预期证据，匹配阈值为 0.08。</p>
+    </div>
+    <section class="stack" aria-labelledby="fpga-eval-title">
+      <h3 class="eval-heading" id="fpga-eval-title">FPGA 工程案例</h3>
+      <p id="fpga-eval-summary" class="meta" role="status"></p>
+      <div id="fpga-eval-result" class="eval-grid" aria-live="polite"></div>
+    </section>
+    <section class="stack" aria-labelledby="general-eval-title">
+      <h3 class="eval-heading" id="general-eval-title">基础案例</h3>
+      <div id="eval-result" class="eval-grid" aria-live="polite"></div>
+    </section>
+    <section id="case-detail" class="card" aria-labelledby="case-title" hidden></section>
+  </section>
+  <footer><span>StudyLens · 通信实验助手</span><a href="https://github.com/wcz2544/StudyLens">项目仓库</a></footer>
+</main>
+<dialog id="document-dialog" aria-labelledby="document-title">
+  <header class="dialog-head"><div class="row"><h2 id="document-title"></h2><button id="document-close" class="subtle compact" type="button" autofocus>关闭</button></div><p id="document-meta" class="meta"></p></header>
+  <ol id="document-lines" class="lines" aria-label="原文"></ol>
+</dialog>
+<noscript>请启用 JavaScript，以使用问答和浏览案例。</noscript>
+<script type="module" src="assets/assistant.js"></script>
+</body>
+</html>

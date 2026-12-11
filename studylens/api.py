@@ -3,13 +3,15 @@ from collections import deque
 import asyncio
 from contextlib import contextmanager
 from hmac import compare_digest
+from pathlib import Path
 import logging
 from threading import Lock
 from time import monotonic
 from uuid import uuid4
 
 from fastapi import Depends, FastAPI, HTTPException, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
@@ -39,7 +41,7 @@ class Question(BaseModel):
     consent_external: bool = False
 
 
-def create_app(settings: Settings | None = None, services=None) -> FastAPI:
+def create_app(settings: Settings | None = None, services=None, *, web_dir: Path | None = None) -> FastAPI:
     """services参数只用于测试注入；正常入口必须从部署配置建立真实服务。"""
     app = FastAPI(title="StudyLens Knowledge API", version="2.0.0", docs_url=None, redoc_url=None)
     app.state.settings = settings
@@ -49,6 +51,9 @@ def create_app(settings: Settings | None = None, services=None) -> FastAPI:
     app.state.calls = deque()
     app.state.completed = 0
     app.state.failed = 0
+    web_files = ("index.html", "assistant.html", "samples.json", "assistant-cases.json")
+    serve_web = (web_dir is not None and (web_dir / "assets").is_dir()
+                 and all((web_dir / filename).is_file() for filename in web_files))
 
     def config():
         if app.state.settings is None:
@@ -123,7 +128,7 @@ def create_app(settings: Settings | None = None, services=None) -> FastAPI:
 
     @app.get("/health")
     def health():
-        return {"status": "alive", "version": "2.0.0"}
+        return {"status": "alive", "version": "2.0.0", "assistant": serve_web}
 
     @app.get("/v1/status", dependencies=[Depends(authorized)])
     def status():
@@ -180,6 +185,18 @@ def create_app(settings: Settings | None = None, services=None) -> FastAPI:
                 return agent.answer(config().workspace, question.question.strip())
         return await run_in_threadpool(answer)
 
+    if serve_web:
+        # 只发布构建产物和静态资源。页面、鉴权和问答使用同一来源。
+        def site_file(filename):
+            def serve():
+                return FileResponse(web_dir / filename)
+            return serve
+
+        app.add_api_route("/", site_file("index.html"), include_in_schema=False)
+        for filename in web_files:
+            app.add_api_route(f"/{filename}", site_file(filename), include_in_schema=False)
+        app.mount("/assets", StaticFiles(directory=web_dir / "assets"), name="web-assets")
+
     return app
 
 
@@ -190,4 +207,4 @@ def validate_source_id(source_id: str):
 
 
 # 启动不调用模型；健康检查不会暗中产生Embedding费用。
-app = create_app()
+app = create_app(web_dir=Path(__file__).resolve().parents[1] / "_site")

@@ -1,7 +1,10 @@
 """服务边界测试使用明确的假服务，不消费模型额度或证明真实模型效果。"""
+from pathlib import Path
+import tempfile
 import unittest
 from unittest.mock import Mock, patch
 from fastapi.testclient import TestClient
+from scripts.build_site import build
 from studylens.api import create_app
 from studylens.service_config import Settings
 from studylens.ingestion import extract_upload
@@ -29,6 +32,25 @@ class ServiceTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn("x-request-id", response.headers)
         self.assertEqual(response.headers["cache-control"], "no-store")
+
+    def test_assistant_and_notes_share_authenticated_api_origin(self):
+        with tempfile.TemporaryDirectory() as directory:
+            web = Path(directory) / "site"
+            build(web)
+            (web / ".env").write_text("not public", encoding="utf-8")
+            client = TestClient(create_app(self.settings, (self.kb, self.agent), web_dir=web))
+            self.assertTrue(client.get("/health").json()["assistant"])
+            self.assertIn('href="assistant.html"', client.get("/").text)
+            self.assertIn('id="ask-form"', client.get("/assistant.html").text)
+            self.assertEqual(client.get("/assets/assistant.js").status_code, 200)
+            self.assertEqual(client.get("/.env").status_code, 404)
+            reply = client.post("/v1/query", headers=self.reader, json={
+                "question": "实验 A?", "consent_external": True,
+            })
+            self.assertEqual(reply.status_code, 200)
+            self.assertEqual(reply.json()["answer"], "测试回答")
+            self.assertEqual(reply.headers["cache-control"], "no-store")
+        self.assertFalse(self.client.get("/health").json()["assistant"])
 
     def test_reader_cannot_mutate(self):
         self.assertEqual(self.client.delete("/v1/documents/polar", headers=self.reader).status_code, 403)
