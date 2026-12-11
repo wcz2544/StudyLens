@@ -7,6 +7,9 @@ const indexes = new Map();
 let cases = [];
 let session = null;
 let serviceAvailable = false;
+let localReady = false;
+let pendingModelQuery = null;
+const visibleScopes = ["communication", "fpga", "polar"];
 const threshold = 0.08;
 const actionNames = {answer: "给出带来源的回答", clarify: "先澄清问题", refuse: "说明证据不足"};
 
@@ -28,10 +31,11 @@ function badge(text, tone = "") {
   return el("span", "badge " + tone, text);
 }
 
-function fillScope(id, selected, includeAll = false) {
+function fillScope(id, selected) {
   const field = byId(id);
-  if (includeAll) field.add(new Option("全部资料", "all"));
-  scopes.forEach((scope, id) => field.add(new Option(scope.label, id)));
+  for (const scopeId of visibleScopes) {
+    field.add(new Option(scopes.get(scopeId).label, scopeId));
+  }
   field.value = selected;
 }
 
@@ -127,7 +131,7 @@ function resultsList(hits, prefix = "") {
 
 function renderLibrary() {
   const key = byId("library-scope").value;
-  const records = key === "all" ? [...docs.values()] : scopes.get(key).docs.map((id) => docs.get(id));
+  const records = scopes.get(key).docs.map((id) => docs.get(id));
   byId("library-list").replaceChildren(...records.map((doc) => {
     const card = el("article", "card file");
     const title = doc.text.match(/^#\s+(.+)$/m)?.[1] || doc.name;
@@ -166,16 +170,10 @@ const caseNames = {
   C06: ["缺少实测数据", "丢包复测教学资料"],
 };
 
-function initExamples(sampleData, {cases: fixtures, fpga}) {
-  const bundled = [];
-  for (const item of sampleData.corpora.flatMap((corpus) => corpus.files)) {
-    const id = "bundled:" + item.name;
-    docs.set(id, {...item, id, path: item.name, origin: "StudyLens 内置示例"});
-    bundled.push(id);
-  }
-  const polar = "bundled:03_译码入门.md";
+function initExamples({polar: polarNote, cases: fixtures, fpga}) {
+  const polar = "polar:" + polarNote.name;
+  docs.set(polar, {...polarNote, id: polar, path: polarNote.name, origin: "Polar 译码笔记"});
   scopes.set("polar", {label: "Polar 译码笔记", docs: [polar]});
-  scopes.set("bundled", {label: "项目内置语料", docs: bundled});
   cases = [{
     scope: "polar", title: "查译码概念", question: "SC 和 SCL 译码有什么区别？",
     action: "answer", reference: "SC 逐次判决，保留一条判决路径。SCL 在译码过程中最多保留 L 条候选路径。",
@@ -206,6 +204,7 @@ function initExamples(sampleData, {cases: fixtures, fpga}) {
     return id;
   });
   scopes.set("fpga", {label: "FPGA 工程笔记", docs: fpgaIds});
+  scopes.set("communication", {label: "全部通信资料", docs: [polar, ...fpgaIds]});
   for (const item of fpga.cases) {
     cases.push({
       scope: "fpga", title: item.title, question: item.question, action: item.expected_action,
@@ -215,14 +214,16 @@ function initExamples(sampleData, {cases: fixtures, fpga}) {
     });
   }
 
-  fillScope("library-scope", "all", true);
-  fillScope("compare-a", "bundled");
+  fillScope("library-scope", "communication");
+  fillScope("compare-a", "communication");
   fillScope("compare-b", "polar");
   renderLibrary();
   renderComparison();
   renderEval();
   byId("run-eval").textContent = "复跑 " + cases.length + " 个案例";
   for (const id of ["library-scope", "compare-submit", "run-eval"]) byId(id).disabled = false;
+  localReady = true;
+  updateAskMode();
 }
 
 function showCase(item, hits) {
@@ -233,7 +234,7 @@ function showCase(item, hits) {
   const ref = el("div", "ref");
   ref.append(el("p", "", item.reference), el("p", "meta", "预设参考 · 内置评测案例"));
   const actions = el("div", "row");
-  actions.append(title, button("用此题向工作区提问", "secondary compact", () => {
+  actions.append(title, button("带入提问框", "secondary compact", () => {
     openPanel("ask");
     byId("query").value = item.question;
     byId("query").focus();
@@ -425,19 +426,46 @@ function renderWorkspace(records) {
   }
 }
 
+function updateAskMode() {
+  const submit = byId("ask-submit");
+  submit.disabled = !session && !localReady;
+  submit.textContent = session ? "查找依据并回答" : "查找依据";
+  byId("ask-hint").textContent = session
+    ? "根据工作区资料生成带出处的回答。"
+    : "从 Polar 和 FPGA 笔记中查找原文。";
+}
+
+function renderLocalResult(question) {
+  // 标题和参考链接可帮助检索，但原文摘录应优先显示包含正文的段落。
+  const hits = search(question, "communication", 10).filter(({chunk}) =>
+    chunk.section !== "原始资料" && chunk.text.split("\n").some((line) =>
+      line.trim() && !/^#{1,6}\s/.test(line.trim())
+    )
+  ).slice(0, 3);
+  const panel = el("article", "card");
+  const heading = el("div", "row");
+  heading.append(el("h2", "", "原文摘录"), badge("本地检索"));
+  panel.append(heading, el("p", "hint", question), resultsList(hits));
+  byId("result").replaceChildren(panel);
+}
+
 function disconnect(note = "") {
+  const wasConnected = session !== null;
   session?.controller.abort();
   session = null;
+  pendingModelQuery = null;
+  if (byId("model-dialog").open) byId("model-dialog").close();
   byId("reader-key").value = "";
-  byId("external-consent").checked = false;
-  byId("ask-submit").disabled = true;
+  updateAskMode();
   byId("refresh-library").disabled = true;
   byId("disconnect").hidden = true;
   byId("connection-form").hidden = !serviceAvailable;
+  byId("workspace-card").hidden = !serviceAvailable;
+  byId("connection-title").textContent = serviceAvailable ? "工作区连接" : "资料范围";
   byId("connection-state").textContent = serviceAvailable
-    ? "请填写工作区的只读访问凭据。" : "当前是静态预览，可浏览资料和评测案例。";
+    ? "连接工作区可启用模型问答。" : "Polar 译码与 FPGA 工程笔记。";
   byId("connection-error").textContent = note;
-  byId("result").replaceChildren();
+  if (wasConnected) byId("result").replaceChildren();
   renderWorkspace(null);
 }
 
@@ -471,7 +499,8 @@ async function connect() {
     form.hidden = true;
     byId("disconnect").hidden = false;
     byId("connection-state").textContent = "已连接 · " + documents.length + " 份资料";
-    byId("ask-submit").disabled = false;
+    updateAskMode();
+    byId("result").replaceChildren();
     byId("refresh-library").disabled = false;
     renderWorkspace(documents);
   } catch (error) {
@@ -506,14 +535,30 @@ async function refreshLibrary() {
   }
 }
 
-async function query() {
-  const active = session;
+function startQuestion() {
+  if (byId("ask-submit").disabled) return;
   const question = byId("query").value.trim();
-  if (!active || !byId("external-consent").checked) return;
   if (!question) {
     byId("result").replaceChildren(empty("请输入问题。"));
     return;
   }
+  if (!session) {
+    renderLocalResult(question);
+    return;
+  }
+  pendingModelQuery = {active: session, question};
+  byId("model-dialog").showModal();
+}
+
+// 确认框里的发送按钮授权本次模型调用。关闭或取消时不会发出问答请求。
+function sendModelQuestion() {
+  const request = pendingModelQuery;
+  pendingModelQuery = null;
+  byId("model-dialog").close();
+  if (request && session === request.active) query(request.active, request.question);
+}
+
+async function query(active, question) {
   const submit = byId("ask-submit");
   submit.disabled = true;
   byId("result").replaceChildren(empty("正在查找资料并核对依据…"));
@@ -590,7 +635,12 @@ document.querySelectorAll("[data-panel]").forEach((node) => {
 });
 byId("document-close").addEventListener("click", () => byId("document-dialog").close());
 onSubmit("connection-form", connect);
-onSubmit("ask-form", query);
+onSubmit("ask-form", startQuestion);
+byId("model-cancel").addEventListener("click", () => byId("model-dialog").close());
+byId("model-send").addEventListener("click", sendModelQuestion);
+byId("model-dialog").addEventListener("close", () => {
+  if (!byId("model-dialog").open) pendingModelQuery = null;
+});
 onSubmit("compare-form", renderComparison);
 byId("disconnect").addEventListener("click", () => disconnect());
 byId("refresh-library").addEventListener("click", refreshLibrary);
@@ -601,9 +651,10 @@ drawSignal();
 window.addEventListener("resize", drawSignal);
 renderWorkspace(null);
 detectService();
-Promise.all([requestJson("./samples.json"), requestJson("./assistant-cases.json")])
-  .then(([samples, fixtures]) => initExamples(samples, fixtures))
+requestJson("./assistant-cases.json")
+  .then(initExamples)
   .catch(() => {
+    if (!session) byId("result").replaceChildren(empty("公开资料加载失败，请刷新页面后重试。"));
     for (const id of ["library-list", "compare-result", "eval-result", "fpga-eval-result"]) {
       byId(id).replaceChildren(empty("示例资料加载失败，请刷新页面。"));
     }

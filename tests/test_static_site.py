@@ -45,6 +45,7 @@ class BuildSiteTests(unittest.TestCase):
             published = samples["corpora"][0]
             self.assertEqual(len(published["files"]), 13)
             fixtures = json.loads((output / "assistant-cases.json").read_text(encoding="utf-8"))
+            self.assertEqual(fixtures["polar"]["name"], "03_译码入门.md")
             self.assertEqual([item["id"] for item in fixtures["cases"]], ["C03", "C05", "C06"])
             self.assertTrue(all(item["documents"] for item in fixtures["cases"]))
             fpga = fixtures["fpga"]

@@ -595,8 +595,20 @@ footer {
   border-radius: 7px;
 }
 
-.entrances a:hover,.entrances a[aria-current="page"] {
+.entrances a:hover {
   background: var(--pale);
+}
+
+.entrances .assistant-entry {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 12px;
+  background: var(--pale);
+  color: var(--blue);
+  font-size: 15px;
+  font-weight: 720;
+  white-space: nowrap;
 }
 
 .brand {
@@ -628,17 +640,23 @@ footer {
   overflow-wrap: anywhere;
 }
 
-.consent {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  margin: 12px 0 15px;
-  font-size: 14px;
+.ask-actions {
+  margin-top: 13px;
 }
 
-.consent input {
-  margin-top: 4px;
-  flex-shrink: 0;
+#model-dialog {
+  max-width: 450px;
+}
+
+#model-dialog > .card {
+  border: 0;
+}
+
+.model-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 textarea.input {

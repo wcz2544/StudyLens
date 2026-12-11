@@ -13,7 +13,7 @@
   <a class="brand" href="./"><span class="mark" aria-hidden="true">SL</span>StudyLens</a>
   <nav class="entrances" aria-label="主入口">
     <a href="./">查笔记</a>
-    <a href="assistant.html" aria-current="page">通信实验助手</a>
+    <a class="assistant-entry" href="assistant.html" aria-current="page">通信实验助手</a>
   </nav>
 </div></header>
 <main class="shell">
@@ -29,8 +29,8 @@
   </nav>
   <section id="panel-ask" class="grid service-grid" data-view>
     <aside class="side">
-      <h2>工作区连接</h2>
-      <p id="connection-state" class="connection-state" role="status">正在检查接口…</p>
+      <h2 id="connection-title">资料范围</h2>
+      <p id="connection-state" class="connection-state" role="status">正在加载公开资料…</p>
       <form id="connection-form" class="stack" hidden>
         <div class="field">
           <label for="reader-key">只读访问凭据</label>
@@ -44,30 +44,29 @@
     <div class="stack">
       <form id="ask-form" class="card">
         <h2>向实验知识库提问</h2>
-        <p id="ask-hint" class="hint">试着问一个实验条件或译码概念。</p>
+        <p id="ask-hint" class="hint">从 Polar 和 FPGA 笔记中查找原文。</p>
         <div class="field"><label for="query">你的问题</label>
           <textarea class="input" id="query" maxlength="500" rows="2" required placeholder="例如：比较两组译码实验前，需要统一哪些条件？"></textarea>
         </div>
-        <label class="consent"><input type="checkbox" id="external-consent" required><span>同意将问题和相关资料片段发送给服务端配置的模型</span></label>
-        <div class="row"><button type="submit" class="primary" id="ask-submit" disabled>查找依据并回答</button></div>
+        <div class="row ask-actions"><button type="submit" class="primary" id="ask-submit" disabled>查找依据</button></div>
       </form>
       <div id="result" aria-live="polite"></div>
     </div>
   </section>
   <section id="panel-library" class="stack" data-view hidden>
-    <div class="card">
+    <div class="card" id="workspace-card" hidden>
       <div class="row"><h2>工作区资料</h2><button class="secondary compact" type="button" id="refresh-library" disabled>刷新工作区</button></div>
       <div id="workspace-library" aria-live="polite"></div>
     </div>
     <div class="card">
-      <div class="row"><h2>内置示例资料</h2><div class="control"><label for="library-scope">查看范围</label><select class="select" id="library-scope" disabled></select></div></div>
-      <p class="hint">打开文件可以查看原文和行号。评测示例与工作区资料独立。</p>
+      <div class="row"><h2>通信与 FPGA 资料</h2><div class="control"><label for="library-scope">查看范围</label><select class="select" id="library-scope" disabled></select></div></div>
+      <p class="hint">打开文件可查看原文、行号和参考链接。</p>
     </div>
     <div id="library-list" class="library-grid"></div>
   </section>
   <section id="panel-compare" class="stack" data-view hidden>
     <form id="compare-form" class="card">
-      <div class="row"><h2>检索对比</h2><span class="badge">内置资料</span></div>
+      <div class="row"><h2>检索对比</h2><span class="badge">公开资料</span></div>
       <p class="hint">用同一个问题比较两个资料范围。分数表示在各自范围内的匹配程度。</p>
       <div class="field"><label for="compare-query">对比问题</label><div class="ask"><input id="compare-query" class="input" maxlength="500" required value="SC 的英文全称是什么？"><button type="submit" class="primary" id="compare-submit" disabled>运行对比</button></div></div>
       <div class="controls">
@@ -99,6 +98,16 @@
 <dialog id="document-dialog" aria-labelledby="document-title">
   <header class="dialog-head"><div class="row"><h2 id="document-title"></h2><button id="document-close" class="subtle compact" type="button" autofocus>关闭</button></div><p id="document-meta" class="meta"></p></header>
   <ol id="document-lines" class="lines" aria-label="原文"></ol>
+</dialog>
+<dialog id="model-dialog" aria-labelledby="model-title" aria-describedby="model-description">
+  <section class="card">
+    <h2 id="model-title">提交给模型回答</h2>
+    <p id="model-description" class="small">本次问题和工作区中匹配到的片段将交由模型处理。</p>
+    <div class="model-actions">
+      <button id="model-cancel" type="button" class="subtle" autofocus>取消</button>
+      <button id="model-send" type="button" class="primary">发送并回答</button>
+    </div>
+  </section>
 </dialog>
 <noscript>请启用 JavaScript，以使用问答和浏览案例。</noscript>
 <script type="module" src="assets/assistant.js"></script>

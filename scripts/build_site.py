@@ -118,7 +118,8 @@ def _assistant_payload() -> dict:
         for key in case["expected_evidence"]:
             if not key["quote"] or key["quote"] not in by_source.get(key["source_id"], ""):
                 raise ValueError(f'{case["id"]} 的标注引句未出现在 FPGA 原文。')
-    return {"cases": _assistant_cases(), "fpga": {"documents": documents, "cases": cases}}
+    polar = next(note for note in _read_notes(SAMPLE_NOTES) if note["name"] == "03_译码入门.md")
+    return {"polar": polar, "cases": _assistant_cases(), "fpga": {"documents": documents, "cases": cases}}
 
 
 def build(output: Path) -> int:
