@@ -1,4 +1,4 @@
-import {labelWidth, radialLayout} from "./graph-core.js?v=2";
+import {labelWidth, radialLayout} from "./graph-core.js?v=21";
 
 // 节点色取自左侧图例。画布上的深浅主题需要单独更新，CSS 不会改变 Canvas 内的文字。
 function graphStyle() {
@@ -134,7 +134,10 @@ export function createView(container, palette, onNode, onEdge, onZoom) {
       let classes = main ? (n.id === id ? "main center" : "main") : focused ? "outer" : "overview";
       if (degree.get(n.id) <= 2 && graph.nodes.length > 20) classes += " leaf";
       if (degree.get(n.id) >= 4) classes += " hub";
-      let label = n.label;
+      // 画布标签限制在节点范围内，侧栏和搜索保留完整名称。
+      const chars = [...n.label];
+      const max = main ? 15 : 18;
+      let label = chars.length > max ? chars.slice(0, max - 1).join("") + "…" : n.label;
       if (main && label.length > 8) {
         classes += " long";
         label = label.replace(" ", "\n");

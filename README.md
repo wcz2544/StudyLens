@@ -4,11 +4,21 @@ StudyLens 帮你从笔记中找到证据、梳理知识关系、核对模型回�
 
 [查笔记](https://wcz2544.github.io/StudyLens/) · [通信实验助手](https://wcz2544.github.io/StudyLens/assistant.html) · [AI 知识图谱](https://wcz2544.github.io/StudyLens/graph.html) · [问答体检台](https://wcz2544.github.io/StudyLens/checkup.html) · [部署与运维](docs/部署与运维.md)
 
-## 从 SCL 译码开始看图谱
+## 用自己的资料生成知识图谱
+
+进入 [AI 知识图谱](https://wcz2544.github.io/StudyLens/graph.html)，选择一种方式开始。
+
+- **文档生成**　拖入 PDF、DOCX、Markdown 或 TXT。点文件名预览解析结果，生成后点知识点或关系，沿着引句回到原文。
+- **主题生成**　输入“机器学习的基础概念与常见方法”等主题。模型生成的内容带有 AI 标识，没有文献出处。
+- **知识库生成**　从内置笔记、通信与 FPGA 资料、已保存的个人图谱中选择一组文档，重新组织知识点。
+
+V2.1 在发送前显示资料范围和预计请求次数。自行填写 API Key，确认后浏览器才会向选定的服务商发送主题或选中的正文。生成可能计费。个人图谱和原文保存在当前浏览器，可在「我的图谱」重命名或删除。清理网站数据或换设备前，先导出 JSON 备份。
+
+## 免密钥探索示例
 
 打开 [SCL 译码](https://wcz2544.github.io/StudyLens/graph.html#scl)，点它和 SC 之间的“对比”，再点“查看原文”。第 9 行会高亮两种算法各自保留多少条路径。想知道怎么测完整帧的延时，可以从 [Polar 译码](https://wcz2544.github.io/StudyLens/graph.html#polar) 沿着连线找到“完成延时”和“AXI4-Stream 握手”。
 
-V2.0 公开图谱覆盖 9 篇笔记、54 个知识点和 67 条关系。支持按文档与类型筛选、搜索别名、拖动、缩放、全屏和导出。浏览时无需密钥。个人资料生成和图谱增强检索留待后续版本。[图谱数据与抽取说明](docs/知识图谱.md)
+通信示例覆盖 9 篇笔记、54 个知识点和 67 条关系。也可以从 [Python 列表](https://wcz2544.github.io/StudyLens/graph.html?demo=python) 或 [信息检索](https://wcz2544.github.io/StudyLens/graph.html?demo=retrieval) 开始。支持按文档与类型筛选、搜索别名、拖动、缩放、全屏和导出。[图谱数据与抽取说明](docs/知识图谱.md)
 
 ## 用一分钟体验问答体检台
 

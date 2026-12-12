@@ -38,6 +38,11 @@ REQUIRED = (
     "checkup.html", "checkup.json", "assets/checkup.js", "assets/checkup.css", "assets/source.js",
     "graph.html", "graph.json", "assets/graph.js", "assets/graph-core.js", "assets/graph.css",
     "assets/graph-view.js", "assets/vendor/cytoscape-3.35.1.min.js",
+    "assets/graph-home.js", "assets/graph-home.css", "assets/graph-examples.js",
+    "assets/graph-generate.js", "assets/graph-store.js", "assets/graph-files.js",
+    "assets/vendor/document-readers.min.js", "assets/vendor/document-readers-LICENSE.txt",
+    "assets/vendor/pdf-6.5.438.min.js", "assets/vendor/pdf.worker-6.5.438.min.js",
+    "assets/vendor/pdf-cmaps-6.5.438.zip",
 )
 
 # 前三条直接展示，选用内置笔记中有出处的日常问题。

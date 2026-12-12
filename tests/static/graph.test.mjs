@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {
-  defaultTypes, filterGraph, labelWidth, neighborhood, radialLayout, related, searchNodes, withSources,
+  defaultTypes, filterGraph, labelWidth, neighborhood, radialLayout, related, searchNodes, withSources, namesNode,
 } from "../../web/assets/graph-core.js";
 
 // 直接读取仓库里的公开图谱，Pages 在构建站点前就能执行这些检查。
@@ -19,6 +19,27 @@ const expanded = withSources({...graph, documents});
 const categories = new Set(defaultTypes);
 const visible = filterGraph(expanded, docs, categories);
 const ids = (nodes) => nodes.map((node) => node.id);
+
+test("主题图谱不依赖文档引用，筛选后隐藏缺少端点的边", () => {
+  const data = {mode: "topic", documents: [],
+    nodes: ["topic", "event", "entity"].map((type, i) => ({id: "n" + i, type, evidence: []})),
+    edges: [{source: "n0", target: "n1", evidence: []}]};
+  const all = withSources(data);
+  assert.equal(filterGraph(all, new Set(), categories).nodes.length, 3);
+  const people = filterGraph(all, new Set(), new Set(["entity"]));
+  assert.deepEqual(ids(people.nodes), ["n2"]);
+  assert.equal(people.edges.length, 0);
+});
+
+test("个人文档来源使用真实首行，英文缩写不从其他术语中误匹配", () => {
+  const doc = {id: "d1", name: "学习.txt", title: "学习", text: "\n  机器学习（ML）包含监督学习。"};
+  const node = withSources({documents: [doc], nodes: [], edges: []}).nodes[0];
+  assert.equal(node.evidence[0].line, 2);
+  assert.equal(node.evidence[0].quote, "机器学习（ML）包含监督学习。");
+  const term = {label: "机器学习", aliases: ["ML"]};
+  assert.ok(namesNode("ML 是一个缩写", term));
+  assert.ok(!namesNode("HTML 文档", term));
+});
 
 test("名称和中英文别名均可定位，SC 的精确匹配排在 SCL 前面", () => {
   for (const [query, id] of [

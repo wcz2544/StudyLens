@@ -182,6 +182,34 @@ h2 svg,.group h3 svg { color: var(--blue); }
 .dark [data-type=parameter] { --tint: #483322; --text: #ffc780; }
 .dark [data-type=metric] { --tint: #522d41; --text: #ffa9b8; }
 .dark [data-type=document] { --tint: #29364c; --text: #ced9ee; }
+[data-type=concept] { --dot: #34af65; --deep: #137342; --tint: #def8eb; --text: #12623c; }
+[data-type=entity] { --dot: #dc62aa; --deep: #a63378; --tint: #ffe7f7; --text: #9c246e; }
+[data-type=event] { --dot: #d5a018; --deep: #906301; --tint: #fff5c5; --text: #795405; }
+[data-type=application] { --dot: #1face0; --deep: #156fa8; --tint: #def6ff; --text: #0b6192; }
+.dark [data-type=concept] { --tint: #1b4034; --text: #79eeba; }
+.dark [data-type=entity] { --tint: #532746; --text: #fcb8e3; }
+.dark [data-type=event] { --tint: #49381d; --text: #f6ce61; }
+.dark [data-type=application] { --tint: #1d3950; --text: #8adaff; }
+.reader-title { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.reader-title a { transform: rotate(180deg); flex: none; background: var(--paper); border: 1px solid var(--line); }
+.reader-title h1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.summary { min-width: 0; }
+.titlebar { gap: 10px; }
+.actions { flex: none; }
+#origin,.ai-note { padding: 14px; border-radius: 12px; background: var(--pale); color: var(--body); font-size: 13px; margin-bottom: 18px; }
+#origin svg { color: var(--blue); vertical-align: middle; margin-right: 6px; }
+#origin p { margin-top: 7px; }
+.ai-note { margin: 18px 0 0; }
+#stats .ai-badge { color: var(--blue); font-weight: 600; }
+#remarks { cursor: pointer; color: var(--body); font-size: 13px; padding: 8px 14px; background: var(--pale); border-radius: 10px; margin-bottom: 12px; overflow-wrap: anywhere; }
+body:has(#remarks:not([hidden])) #workspace:not(.expanded) { --bar: 136px; }
+.relation { max-width: 55%; }
+.edge-flow button { max-width: 100%; }
+@media (max-width: 780px) {
+  .reader-title { gap: 6px; }
+  .reader-title a { width: 26px; height: 26px; }
+  .reader-title a svg { width: 15px; }
+}
 .dot { width: 10px; height: 10px; background: var(--dot); border-radius: 50%; flex-shrink: 0; }
 .type-key .dot { margin-inline: 3px; box-shadow: 0 0 0 3px var(--tint); }
 .type-key[aria-pressed=false] .dot { background: none; border: 1.5px solid var(--dot); box-shadow: none; }

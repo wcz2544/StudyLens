@@ -105,7 +105,7 @@ export function validateAnswer(result, allowed, modelError = ModelError) {
   return { answer: answer.trim(), citations: [...new Set(citations)], insufficient: false };
 }
 
-function parseModelBody(body) {
+function parseModelBody(body, apiKey) {
   if (typeof body !== "object" || body === null || !Array.isArray(body.choices)) {
     throw new ModelError("模型未返回预期的 JSON 对象，请检查模型是否支持 JSON 模式。");
   }
@@ -114,10 +114,11 @@ function parseModelBody(body) {
     throw new ModelError("模型未返回预期的 JSON 对象，请检查模型是否支持 JSON 模式。");
   }
   if (choice.finish_reason === "length") {
-    throw new ModelError("模型输出被截断，请缩短问题或减少参考段落。");
+    throw new ModelError("模型输出被截断，请缩短输入或降低生成深度。");
   }
   const message = choice.message;
-  if (typeof message !== "object" || message === null || typeof message.content !== "string") {
+  if (typeof message !== "object" || message === null || typeof message.content !== "string"
+      || message.content.includes(apiKey)) {
     throw new ModelError("模型未返回预期的 JSON 对象，请检查模型是否支持 JSON 模式。");
   }
   try {
@@ -137,12 +138,7 @@ export async function generateAnswer(question, hits, config) {
   if (!hits || hits.length === 0) {
     return { answer: "当前资料不足以回答。", citations: [], insufficient: true };
   }
-  if (!config.apiKey.trim() || !config.model.trim()) {
-    throw new ModelError("请先在“模型配置”中填写 API Key 和模型名称。");
-  }
-  const base = validateModelBaseUrl(config.baseUrl);
-  const payload = {
-    model: config.model,
+  const result = await requestModelJson(config, {
     messages: [
       { role: "system", content: SYSTEM_PROMPT },
       {
@@ -153,48 +149,56 @@ export async function generateAnswer(question, hits, config) {
         }),
       },
     ],
-    response_format: { type: "json_object" },
     max_tokens: 1000,
-    stream: false,
-  };
+  });
+  return validateAnswer(result, new Set(hits.map((hit) => hit.chunk.id)));
+}
 
-  // 不自动重试；60 秒后中断，避免超时后再次请求产生意外费用。
+// 图谱和问答共用模型出口。超时覆盖整个响应读取过程，用户取消后不会重试。
+export async function requestModelJson(config, params, {signal, timeout = 60000} = {}) {
+  if (!config?.apiKey?.trim() || !config.model?.trim()) {
+    throw new ModelError("请先在“模型配置”中填写 API Key 和模型名称。");
+  }
+  const base = validateModelBaseUrl(config.baseUrl);
+  const apiKey = config.apiKey.trim();
+  const payload = {...params, model: config.model.trim(), stream: false, response_format: {type: "json_object"}};
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 60000);
-  let response;
+  const abort = () => controller.abort();
+  signal?.throwIfAborted();
+  signal?.addEventListener("abort", abort, {once: true});
+  const timer = setTimeout(abort, timeout);
   try {
-    response = await fetch(`${base}/chat/completions`, {
+    const response = await fetch(`${base}/chat/completions`, {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${config.apiKey.trim()}`,
+        Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify(payload),
       redirect: "error",
+      credentials: "omit",
+      referrerPolicy: "no-referrer",
       signal: controller.signal,
     });
+    if (response.status !== 200) {
+      // 不把服务商原始响应显示到页面中，避免泄露密钥或内部信息。
+      throw new ModelError(
+        `模型服务返回 HTTP ${response.status}，请检查密钥、模型、额度和接口兼容性。`,
+      );
+    }
+    return parseModelBody(await response.json(), apiKey);
   } catch (error) {
-    if (error && error.name === "AbortError") {
+    signal?.throwIfAborted();
+    if (controller.signal.aborted) {
       throw new ModelError("模型请求超时，请稍后手动重试。");
     }
+    if (error instanceof ModelError) throw error;
+    if (error instanceof SyntaxError) throw new ModelError("模型未返回预期的 JSON 对象，请检查模型是否支持 JSON 模式。");
     throw new ModelError(
       "无法连接模型服务，请检查网络、接口地址，以及服务商是否允许浏览器跨域（CORS）请求。",
     );
   } finally {
     clearTimeout(timer);
+    signal?.removeEventListener("abort", abort);
   }
-
-  if (response.status !== 200) {
-    // 不把服务商原始响应显示到页面中，避免泄露密钥或内部信息。
-    throw new ModelError(
-      `模型服务返回 HTTP ${response.status}；请检查密钥、模型、额度和接口兼容性。`,
-    );
-  }
-  let body;
-  try {
-    body = await response.json();
-  } catch {
-    throw new ModelError("模型未返回预期的 JSON 对象，请检查模型是否支持 JSON 模式。");
-  }
-  return validateAnswer(parseModelBody(body), new Set(hits.map((hit) => hit.chunk.id)));
 }

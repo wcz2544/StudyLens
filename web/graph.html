@@ -3,17 +3,24 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; connect-src 'self' https://api.deepseek.com https://api.openai.com https://api.siliconflow.cn; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'">
   <meta name="theme-color" content="#f5f7fb">
   <title>AI 知识图谱 · StudyLens</title>
-  <meta name="description" content="探索通信与 FPGA 笔记中的概念、关系及对应的原文依据。">
+  <meta name="description" content="从文档、主题或已有知识库生成交互式知识图谱，探索概念、关系与原文。">
   <link rel="stylesheet" href="assets/assistant.css">
   <!-- 使用库识别的样式表 id，避免它另行注入行内样式。 -->
-  <link rel="stylesheet" href="assets/graph.css?v=2" id="__________cytoscape_stylesheet">
+  <link rel="stylesheet" href="assets/graph.css?v=21" id="__________cytoscape_stylesheet">
+  <link rel="stylesheet" href="assets/graph-home.css">
   <link rel="icon" href="data:,">
 </head>
 <body>
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-tune" viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></symbol>
+    <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m16.5 7.5-3 6-6 3 3-6z"/></symbol>
+    <symbol id="i-import" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24"><path d="M3 6h7l2 2h9v11H3zM3 10h18"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12m0-12L6 18"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><path d="M4 10h16v11H4zM8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></symbol>
     <symbol id="i-chat" viewBox="0 0 24 24"><path d="M5 17H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H11l-6 4zM7 9h10M7 13h6"/></symbol>
     <symbol id="i-chart" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 15v-4m4 4V7m4 8v-2"/></symbol>
     <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.8 14.1A9 9 0 0 1 9.9 3.2 9 9 0 1 0 20.8 14.1Z"/></symbol>
@@ -60,11 +67,123 @@
       <button id="theme" class="icon-button" aria-label="切换到深色模式" title="切换到深色模式" disabled><svg><use href="#i-moon"/></svg></button>
     </div>
   </div></header>
-  <main class="shell">
+  <main id="home" hidden>
+    <div class="sky" aria-hidden="true">
+      <svg viewBox="0 0 1440 470" preserveAspectRatio="xMidYMin slice">
+        <g class="traces">
+          <path d="M-44 27 86 126 223 55 349 110 474 31M-28 194 86 126 195 205 349 110M86 126 100 301 195 205 223 55M-25 387 100 301 244 381M195 205 296 256"/>
+          <path d="M970 33 1084 98 1195 66 1287 174 1393 93 1493 101M1084 98 1121 203 1287 174 1368 307 1493 253M1195 66 1393 93 1428 -4M1287 174 1505 198M1368 307 1230 416"/>
+        </g>
+        <g class="stars">
+          <circle cx="86" cy="126" r="9"/><circle cx="223" cy="55" r="5"/><circle cx="349" cy="110" r="7"/><circle cx="100" cy="301" r="5"/>
+          <circle cx="1084" cy="98" r="5"/><circle cx="1195" cy="66" r="7"/><circle cx="1287" cy="174" r="10"/><circle cx="1368" cy="307" r="6"/>
+          <circle class="violet" cx="195" cy="205" r="8"/><circle class="violet" cx="1393" cy="93" r="6"/>
+        </g>
+      </svg>
+    </div>
+    <div class="studio">
+      <div class="intro">
+        <h1><span>AI</span> 知识图谱</h1>
+        <p>从资料或主题出发，探索知识之间的联系</p>
+      </div>
+      <section id="composer" aria-label="创建知识图谱">
+        <div class="mode-row">
+          <div id="input-modes" role="group" aria-label="生成方式">
+            <button data-mode="documents" aria-pressed="true"><svg><use href="#i-file"/></svg>文档生成</button>
+            <button data-mode="topic" aria-pressed="false"><svg><use href="#i-spark"/></svg>主题生成</button>
+            <button data-mode="library" aria-pressed="false"><svg><use href="#i-layers"/></svg>知识库生成</button>
+          </div>
+          <button id="configure" aria-label="模型配置" class="plain"><svg><use href="#i-tune"/></svg><span>模型配置</span></button>
+        </div>
+        <div id="from-documents" class="source-panel">
+          <button id="drop" aria-label="选择或拖入文档">
+            <svg class="file-art" viewBox="0 0 90 68" aria-hidden="true">
+              <defs><linearGradient id="sheet" x1="0" x2="0.6" y2="1"><stop stop-color="#829dff"/><stop offset="1" stop-color="#3757df"/></linearGradient></defs>
+              <g stroke-width="1.5"><rect x="14" y="14" width="37" height="46" rx="6" fill="#dbddff" stroke="#b6befc" transform="rotate(-20 32 37)"/>
+              <rect x="40" y="13" width="37" height="46" rx="6" fill="#d8eaff" stroke="#adceff" transform="rotate(18 58 36)"/>
+              <path d="M26 10Q26 4 32 4H52L65 17V50Q65 56 59 56H32Q26 56 26 50Z" fill="url(#sheet)" stroke="#5374ec"/>
+              <path d="M52 4V13Q52 17 56 17H65Z" fill="#dce6ff" stroke="#dce6ff"/>
+              <path d="M36 24h18m-18 7h12" stroke="#e4ebff" stroke-width="3"/>
+              <circle cx="57" cy="50" r="14" fill="white" stroke="#d3defb"/><path d="M57 56V44m-5 5 5-5 5 5" stroke="#435fd8" stroke-width="2.5"/></g>
+            </svg>
+            <strong><span>点击上传</span> 或拖拽文件到这里</strong>
+            <small>PDF、Word（DOCX）、Markdown、TXT · 每份最多 20 MB</small>
+          </button>
+          <input id="files" type="file" multiple accept=".pdf,.docx,.txt,.md,.markdown" hidden>
+          <div id="uploads"></div>
+        </div>
+        <div id="from-topic" class="source-panel" hidden>
+          <div class="topic-field">
+            <textarea id="topic" aria-label="学习主题" maxlength="500" placeholder="输入想了解的主题，或描述你想梳理的知识范围"></textarea>
+            <div class="suggestions"><span>试一试</span><button>机器学习</button><button>丝绸之路</button><button>线性代数</button><output id="length">0 / 500</output></div>
+          </div>
+        </div>
+        <div id="from-library" class="source-panel" hidden>
+          <div class="library-toolbar"><select id="collection" aria-label="选择知识库"></select><span id="chosen"></span><button id="toggle-docs" class="link">全选</button></div>
+          <div id="library-items"></div>
+        </div>
+        <p id="input-status" role="status" hidden></p>
+        <div class="create-row">
+          <div class="depth"><b>图谱深度</b>
+            <div class="levels" role="group" aria-label="图谱深度">
+              <label title="最多 30 个节点"><input type="radio" name="depth" value="compact"><span>精简</span></label>
+              <label title="最多 100 个节点"><input type="radio" name="depth" value="standard" checked><span>标准</span></label>
+              <label title="最多 300 个节点"><input type="radio" name="depth" value="detailed"><span>详细</span></label>
+            </div>
+          </div>
+          <button class="primary" id="generate"><svg><use href="#i-spark"/></svg>生成知识图谱</button>
+        </div>
+      </section>
+      <section class="shelf" aria-label="浏览图谱">
+        <div class="shelf-bar">
+          <button id="examples" aria-pressed="true"><svg><use href="#i-compass"/></svg>探索示例</button>
+          <button id="mine" aria-pressed="false"><svg><use href="#i-box"/></svg>我的图谱 <span id="total"></span></button>
+          <button class="plain" id="restore"><svg><use href="#i-import"/></svg>导入 JSON</button>
+          <input id="import-file" type="file" accept=".json" hidden>
+        </div>
+        <p id="shelf-status" role="status" hidden></p>
+        <div class="tiles" id="demos"></div>
+        <div class="tiles" id="saved" hidden></div>
+      </section>
+      <p class="local-tip"><svg><use href="#i-lock"/></svg>图谱保存在本浏览器。仅在确认生成后向所选模型发送内容。</p>
+    </div>
+    <dialog id="settings" aria-labelledby="settings-title" class="form-dialog">
+      <header class="dialog-head row"><h2 id="settings-title">模型配置</h2><button aria-label="关闭" class="icon-button" id="close-settings"><svg><use href="#i-close"/></svg></button></header>
+      <div class="form-body">
+        <div id="review"><label>图谱名称<input id="map-name" maxlength="120"></label><p id="plan"></p></div>
+        <div class="model-pair">
+          <label>模型服务商<select id="provider"></select></label>
+          <label>模型名称<input id="model" maxlength="120" spellcheck="false" autocomplete="off"></label>
+        </div>
+        <label>API Key<input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="仅在当前页面使用"></label>
+        <p class="form-hint">密钥由浏览器直接发送给所选服务商。页面关闭或刷新后需重新填写，导出的图谱中不含密钥。</p>
+        <label id="consent-row"><input type="checkbox" id="consent"><span id="disclosure"></span></label>
+        <p id="config-error" role="alert" hidden></p>
+        <button id="proceed" class="primary">使用此配置</button>
+      </div>
+    </dialog>
+    <dialog id="working" aria-labelledby="working-title" class="form-dialog">
+      <div class="form-body">
+        <h2 id="working-title"><svg><use href="#i-graph"/></svg>正在生成知识图谱</h2>
+        <progress id="progress"></progress>
+        <p id="working-info" role="status"></p>
+        <button id="stop" class="subtle">停止生成</button>
+      </div>
+    </dialog>
+    <dialog id="manage" aria-labelledby="manage-title" class="form-dialog">
+      <div class="form-body">
+        <h2 id="manage-title"></h2><p id="manage-message"></p>
+        <input id="new-name" aria-label="图谱名称" maxlength="120">
+        <p id="manage-error" role="alert" hidden></p>
+        <div class="row"><button class="subtle" id="dismiss">取消</button><button class="primary" id="apply"></button></div>
+      </div>
+    </dialog>
+  </main>
+  <main class="shell" id="reader" hidden>
     <div class="titlebar">
       <div class="summary">
-        <h1>AI 知识图谱</h1>
-        <p id="stats" role="status">正在读取通信与 FPGA 笔记…</p>
+        <div class="reader-title"><a class="icon-button" href="graph.html" title="返回图谱首页" aria-label="返回图谱首页"><svg><use href="#i-arrow"/></svg></a><h1 id="graph-title">AI 知识图谱</h1></div>
+        <p id="stats" role="status">正在读取图谱…</p>
       </div>
       <div class="actions">
         <div class="export">
@@ -78,10 +197,11 @@
         </div>
       </div>
     </div>
-    <noscript>请启用 JavaScript 浏览知识图谱。</noscript>
-    <section id="workspace" aria-label="通信与 FPGA 知识图谱" hidden>
+    <details id="remarks" hidden><summary></summary><ul></ul></details>
+    <section id="workspace" aria-label="交互式知识图谱" hidden>
       <aside id="sidebar" aria-label="筛选条件">
-        <div class="heading"><h2><svg><use href="#i-book"/></svg>资料来源</h2><button class="link" id="all-docs">全选</button></div>
+        <div class="heading" id="source-heading"><h2><svg><use href="#i-book"/></svg>资料来源</h2><button class="link" id="all-docs">全选</button></div>
+        <div id="origin" hidden></div>
         <div id="documents"></div>
         <div class="heading"><h2><svg><use href="#i-layers"/></svg>节点类型</h2><button class="link" id="all-types">重置</button></div>
         <div id="types"></div>
@@ -128,18 +248,21 @@
         <ol id="document-lines" class="lines" aria-label="原文"></ol>
       </dialog>
     </section>
+  </main>
+  <noscript>请启用 JavaScript 浏览知识图谱。</noscript>
     <dialog id="guide" aria-labelledby="guide-title">
       <header class="dialog-head row"><h2 id="guide-title">如何探索图谱</h2><button class="subtle compact" id="close-guide" autofocus>关闭</button></header>
       <div class="instructions">
-        <p><b>从一个概念开始</b>　按 / 或点击搜索框，输入名称或别名，按回车定位。聚焦时圆形表示当前知识点和直接关联，圆角方框表示第二层关联。手机窄屏只展示直接关联。</p>
+        <p><b>创建图谱</b>　上传资料、输入主题，或从知识库选择已有资料。确认发送后，浏览器才会调用所选模型。也可以直接打开示例，无需密钥。</p>
+        <p><b>文档范围</b>　支持 UTF-8 文本和 Markdown、Word 正文、带文字层的 PDF。扫描件请先做 OCR。最多 20 份，单份 20 MB，PDF 每份最多 500 页。合计最多 32 万字符，分段后最多 40 次请求。</p>
+        <p><b>从一个概念开始</b>　按 / 搜索名称或别名，回车定位。聚焦时圆形表示当前知识点和直接关联，圆角方框表示第二层关联。手机窄屏只展示直接关联。</p>
         <p><b>浏览全图</b>　全图显示筛选范围内的所有节点。标签密集时，放大画布或将鼠标移到节点上即可查看名称。右上角的月亮和太阳可以切换深浅模式。</p>
         <p><b>顺着连线查证</b>　点节点读解释，点箭头或关联列表中的关系读依据。点击引句可跳到对应原文。灰色文档节点按出处生成，默认隐藏。</p>
-        <p><b>调整画布</b>　拖动节点或空白处，滚轮或双指缩放。重置布局可恢复初始位置。PNG 保存当前图中所有节点，JSON 包含完整图谱和九篇公开原文。</p>
-        <p><b>资料范围</b>　图谱由 AI 从公开笔记提取，经逐条核对后发布。浏览时无需密钥。转到通信实验助手只会预填问题。</p>
+        <p><b>核对来源</b>　文档图谱会核对引句和行号，解释和关系仍需自行判断。主题图谱由 AI 生成，没有原文依据。</p>
+        <p><b>保存与备份</b>　个人图谱存放在当前浏览器，清理网站数据会删除图谱。PNG 保存当前图中所有节点，JSON 含完整图谱及所选文档的全文，可以重新导入。请妥善保管。</p>
       </div>
     </dialog>
-  </main>
   <script src="assets/vendor/cytoscape-3.35.1.min.js"></script>
-  <script type="module" src="assets/graph.js?v=2"></script>
+  <script type="module" src="assets/graph.js?v=21"></script>
 </body>
 </html>

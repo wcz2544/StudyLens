@@ -1,9 +1,17 @@
-// 图上概念来自已审核的 JSON。灰色来源节点仅反映引用，不参与知识关系统计。
+// 灰色来源节点仅反映引用，不参与知识关系统计。
 export const types = {
-  topic: "核心主题", method: "算法方法", formula: "数学公式",
-  parameter: "关键参数", metric: "性能指标", document: "文档来源",
+  topic: "核心主题", concept: "基础概念", method: "方法与技术", formula: "公式与定理",
+  parameter: "关键参数", metric: "性能指标", entity: "人物与组织", event: "事件与时间",
+  application: "应用与案例", document: "文档来源",
 };
 export const defaultTypes = Object.keys(types).filter((type) => type !== "document");
+
+// 英文缩写按完整术语匹配，避免把 SCL 当作 SC 的证据。
+export function namesNode(text, node) {
+  return [node.label, ...node.aliases].some(term => /^[a-z0-9_-]+$/i.test(term)
+    ? new RegExp("(^|[^a-z0-9_])" + term + "($|[^a-z0-9_])", "i").test(text)
+    : text.toLowerCase().replace(/\s+/g, "").includes(term.toLowerCase().replace(/\s+/g, "")));
+}
 
 const shortTitles = {
   "03_译码入门": "译码入门", "01_vivado_flow": "Vivado 验证流程",
@@ -19,15 +27,22 @@ export function withSources(graph) {
   for (const doc of graph.documents) {
     const id = "doc-" + doc.id;
     const label = shortTitles[doc.id] || doc.title;
+    // 上传资料的标题可能来自文件名。文档节点直接展示第一条有内容的行。
+    const lines = doc.text?.split("\n");
+    const first = lines?.findIndex((line) => line.trim()) ?? -1;
+    const quote = first === -1 || lines[first].replace(/^#{1,6}\s+/, "").trim() === doc.title
+      ? doc.title : lines[first].trim().slice(0, 120);
     nodes.push({id, label, type: "document", description: doc.title, aliases: [doc.name, doc.title],
-      evidence: [{doc: doc.id, line: 1, quote: doc.title, section: doc.title}]});
+      evidence: [{doc: doc.id, line: first + 1 || 1, quote, section: doc.title}]});
     for (const node of graph.nodes) {
       const evidence = node.evidence.filter((ref) => ref.doc === doc.id);
       if (evidence.length) edges.push({source: id, target: node.id, relation: "收录", evidence,
         description: "《" + doc.title + "》提供了与“" + node.label + "”相关的原文。"});
     }
   }
-  return {nodes, edges: edges.map((edge, i) => ({...edge, id: "link:" + i}))};
+  const result = {nodes, edges: edges.map((edge, i) => ({...edge, id: "link:" + i}))};
+  if (graph.mode === "topic") result.topic = true;
+  return result;
 }
 
 const normalize = (s) => s.toLowerCase().replace(/[\s_-]/g, "");
@@ -46,7 +61,7 @@ export function searchNodes(nodes, query) {
 
 export function filterGraph(graph, docs, categories) {
   const nodes = graph.nodes.filter((node) =>
-    categories.has(node.type) && node.evidence.some((ref) => docs.has(ref.doc)));
+    categories.has(node.type) && (graph.topic || node.evidence.some((ref) => docs.has(ref.doc))));
   const ids = new Set(nodes.map((node) => node.id));
   // 跨文档的关系需要完整证据链，不能仅凭其中一份资料保留结论。
   const edges = graph.edges.filter((edge) => ids.has(edge.source) && ids.has(edge.target)

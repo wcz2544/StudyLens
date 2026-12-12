@@ -1,6 +1,8 @@
 import {el, openDocument} from "./source.js";
-import {types, defaultTypes, withSources, filterGraph, searchNodes, neighborhood, related} from "./graph-core.js?v=2";
-import {createView} from "./graph-view.js?v=2";
+import {types, defaultTypes, withSources, filterGraph, searchNodes, neighborhood, related, namesNode} from "./graph-core.js?v=21";
+import {createView} from "./graph-view.js?v=21";
+import {getGraph, exportGraph} from "./graph-store.js";
+import {exampleGraph, examples} from "./graph-examples.js";
 
 const $ = (id) => document.getElementById(id);
 const sidebar = $("sidebar");
@@ -29,6 +31,15 @@ function setTheme(dark) {
 }
 const themeKey = "studylens.graph.theme";
 try { setTheme(localStorage.getItem(themeKey) === "dark"); } catch { setTheme(false); }
+$("theme").disabled = false;
+$("theme").onclick = () => {
+  const dark = !document.documentElement.classList.contains("dark");
+  setTheme(dark);
+  try { localStorage.setItem(themeKey, dark ? "dark" : "light"); } catch { /* 仅当前页面 */ }
+};
+$("help").disabled = false;
+$("help").onclick = () => $("guide").showModal();
+$("close-guide").onclick = () => $("guide").close();
 
 function button(label, cls, action) {
   const item = el("button", cls, label);
@@ -51,19 +62,41 @@ function download(blob, extension) {
   const url = URL.createObjectURL(blob);
   const link = el("a");
   link.href = url;
-  link.download = "StudyLens-通信与FPGA." + extension;
+  link.download = "StudyLens-" + $("graph-title").textContent.replace(/[\\/:*?"<>|]/g, "-").slice(0, 80) + "." + extension;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
 
-function init(data) {
+function init(data, personal = false) {
+  $("home").hidden = true;
+  $("reader").hidden = false;
+  const topic = data.mode === "topic";
+  const communication = !data.mode;
+  const title = data.title || "通信与 FPGA";
+  $("graph-title").textContent = title;
+  $("graph-title").title = title;
+  document.title = title + " · StudyLens 知识图谱";
+  if (data.warnings?.length) {
+    const remarks = $("remarks");
+    remarks.hidden = false;
+    remarks.querySelector("summary").textContent = "查看 " + data.warnings.length + " 条生成提示";
+    remarks.querySelector("ul").replaceChildren(...data.warnings.map((warning) => el("li", "", warning)));
+  }
+  if (topic) {
+    $("source-heading").hidden = $("documents").hidden = true;
+    $("origin").hidden = false;
+    $("origin").append(icon("spark"), el("b", "", "AI 主题生成"), el("p", "", "知识点与关系来自模型，未引用文档。请在使用前核实。"));
+  }
   const all = withSources(data);
   const docs = new Map(data.documents.map((doc) => [doc.id, doc]));
   const nodes = new Map(all.nodes.map((n) => [n.id, n]));
   let sources = new Set(docs.keys());
   let categories = new Set(defaultTypes);
   let filtered, visible;
-  let current = location.hash.slice(1) || "scl";
+  // 个人图谱优先从有直接关系的核心主题进入，保留公开图谱的历史深链接。
+  const start = communication ? "scl" : data.nodes.find(n => n.type === "topic" && related(data.edges, n.id).length)?.id
+    || data.edges[0]?.source || data.nodes[0].id;
+  let current = location.hash.slice(1) || start;
   if (current.startsWith("doc-")) {
     current = all.nodes.find((n) => encodeURIComponent(n.id) === current)?.id;
     categories.add("document");
@@ -72,7 +105,8 @@ function init(data) {
   const palette = {};
   const compact = matchMedia("(max-width: 1130px)");
   const narrow = matchMedia("(max-width: 580px)");
-  narrow.addEventListener("change", render);
+  // 切换设备宽度时重排画布，保留读者正在核对的关系和引文。
+  narrow.addEventListener("change", () => render(true));
 
   // 移动端沿用同一套筛选控件，切换屏幕方向不会丢失选择。
   function moveFilters() {
@@ -86,9 +120,15 @@ function init(data) {
   compact.addEventListener("change", moveFilters);
   workspace.hidden = false;
   $("stats").replaceChildren();
+  if (topic) {
+    const badge = el("span", "ai-badge");
+    badge.append(icon("spark"), "AI 生成");
+    $("stats").append(badge);
+  }
   for (const [name, count, unit] of [
     ["book", docs.size, "篇资料"], ["layers", data.nodes.length, "个知识点"], ["link", data.edges.length, "条关系"],
   ]) {
+    if (topic && name === "book") continue;
     const item = el("span");
     item.append(icon(name), el("b", "", count), unit);
     $("stats").append(item);
@@ -104,10 +144,11 @@ function init(data) {
       applyFilters();
     });
     label.title = doc.title;
-    label.append(icon("file"), nodes.get("doc-" + doc.id).label, check);
+    label.append(icon("file"), el("span", "", nodes.get("doc-" + doc.id).label), check);
     $("documents").append(label);
   }
   for (const [key, label] of Object.entries(types)) {
+    if (!all.nodes.some(n => n.type === key)) continue;
     const item = button("", "type-key", () => {
       if (categories.has(key)) categories.delete(key);
       else categories.add(key);
@@ -129,14 +170,10 @@ function init(data) {
   const view = createView($("network"), palette, choose, showEdge, (percent) => {
     $("scale").textContent = percent + "%";
   });
-  $("theme").onclick = () => {
-    const dark = !document.documentElement.classList.contains("dark");
-    setTheme(dark);
+  $("theme").addEventListener("click", () => {
     readColors();
     view.recolor();
-    try { localStorage.setItem(themeKey, dark ? "dark" : "light"); } catch { /* 仅当前页面 */ }
-  };
-  $("theme").disabled = false;
+  });
 
   function applyFilters(initial = false) {
     for (const check of $("documents").querySelectorAll("input")) check.checked = sources.has(check.value);
@@ -162,15 +199,16 @@ function init(data) {
     render();
   }
 
-  function render() {
+  function render(keepDetails = false) {
     visible = focused && current ? neighborhood(filtered, current, narrow.matches) : filtered;
     $("focus").setAttribute("aria-pressed", String(focused));
     $("overview").setAttribute("aria-pressed", String(!focused));
     $("visible-count").textContent = visible.nodes.length + " 节点 · " + visible.edges.length + " 连线";
     $("empty").hidden = Boolean(current);
-    $("ask").parentElement.hidden = !current;
+    $("ask").parentElement.hidden = !current || !communication;
     for (const id of ["png", "focus", "overview", "minus", "plus", "fit"]) $(id).disabled = !current;
     view.draw(visible, current, focused);
+    if (current && keepDetails === true) return;
     if (current) showNode();
     else inspector.replaceChildren(el("p", "small", "选择资料与节点类型后，即可查看知识点和关联依据。"));
   }
@@ -194,11 +232,21 @@ function init(data) {
   }
 
   function showEvidence(record, question) {
-    const section = group("原文出处", record.evidence.length, "book");
+    if (topic) inspector.append(el("p", "ai-note", "AI 生成 · 此内容没有关联原文，请自行核实。"));
+    else if (personal && record.source && !record.source.startsWith("doc-")) {
+      const missing = [record.source, record.target].map(id => nodes.get(id))
+        .filter(node => !record.evidence.some(ref => namesNode(ref.quote, node)));
+      if (missing.length) {
+        const names = missing.map(node => "“" + node.label + "”").join("和");
+        inspector.append(el("p", "ai-note", "引文未直接提及" + names + "。请打开原文，结合上下文核对这条关系。"));
+      }
+    }
+    const section = topic ? null : group("原文出处", record.evidence.length, "book");
     for (const ref of record.evidence) {
       const doc = docs.get(ref.doc);
       const link = button("", "citation", () => {
-        openDocument({...doc, origin: doc.path.startsWith("data/fpga_notes/") ? "FPGA 工程笔记" : "译码入门"},
+        openDocument({...doc, path: doc.path || (personal ? "本地图谱" : "公开笔记"),
+          origin: communication && doc.path.startsWith("data/fpga_notes/") ? "FPGA 工程笔记" : ""},
           {startLine: ref.line, endLine: ref.line, quote: ref.quote});
       });
       const head = el("div", "citation-head");
@@ -208,7 +256,7 @@ function init(data) {
       link.append(head, el("p", "", ref.quote), foot);
       section.append(link);
     }
-    $("ask").href = "assistant.html#question=" + encodeURIComponent(question);
+    if (communication) $("ask").href = "assistant.html#question=" + encodeURIComponent(question);
     inspector.scrollTop = 0;
     if (matchMedia("(max-width: 780px)").matches && inspector.getBoundingClientRect().top < 0) {
       inspector.scrollIntoView({block: "start"});
@@ -224,7 +272,7 @@ function init(data) {
 
   function showNode() {
     const n = nodes.get(current);
-    history.replaceState(null, "", "#" + (n.type === "document" ? encodeURIComponent(n.id) : n.id));
+    if (!personal || data.id) history.replaceState(null, "", "#" + encodeURIComponent(n.id));
     const heading = el("div", "detail-heading");
     const badge = el("span", "kind");
     badge.append(dot(n.type), types[n.type]);
@@ -239,6 +287,7 @@ function init(data) {
       first.parentElement.scrollIntoView({block: "start"});
     });
     jump.append(icon("down"));
+    jump.hidden = topic;
     top.append(el("h3", "", n.label), jump);
     inspector.replaceChildren(heading, top);
     const aliases = n.aliases.filter((s) => !n.label.toLowerCase().includes(s.toLowerCase()));
@@ -259,8 +308,8 @@ function init(data) {
         relation.prepend(icon("arrow"));
         relation.classList.add("incoming");
       }
-      relation.title = "查看关系依据";
-      relation.setAttribute("aria-label", [nodes.get(edge.source).label, edge.relation, nodes.get(edge.target).label, "查看依据"].join(" "));
+      relation.title = topic ? "查看关系解释" : "查看关系依据";
+      relation.setAttribute("aria-label", [nodes.get(edge.source).label, edge.relation, nodes.get(edge.target).label, relation.title].join(" "));
       row.append(nodeButton(other), relation);
       connections.append(row);
     }
@@ -274,7 +323,7 @@ function init(data) {
     view.select(current, id);
     const heading = el("div", "detail-heading");
     const title = el("h2");
-    title.append(icon("link"), "关系依据");
+    title.append(icon("link"), topic ? "关系解释" : "关系依据");
     heading.append(title, button("返回知识点", "link", () => choose(current)));
     const flow = el("div", "edge-flow");
     const relation = el("span", "kind");
@@ -287,7 +336,7 @@ function init(data) {
   function reset() {
     sources = new Set(docs.keys());
     categories = new Set(defaultTypes);
-    current = "scl";
+    current = start;
     focused = true;
     applyFilters(true);
   }
@@ -354,9 +403,7 @@ function init(data) {
   });
   $("export").onclick = () => popover($("export"), $("downloads"), $("downloads").hidden);
   $("png").onclick = () => download(view.png(), "png");
-  $("json").onclick = () => download(new Blob([JSON.stringify(data, null, 2)], {type: "application/json"}), "json");
-  $("help").onclick = () => $("guide").showModal();
-  $("close-guide").onclick = () => $("guide").close();
+  $("json").onclick = () => download(new Blob([communication ? JSON.stringify(data, null, 2) : exportGraph(data)], {type: "application/json"}), "json");
   document.addEventListener("click", (event) => {
     if (!event.target.closest(".search-bar")) popover(search, results, false);
     if (!event.target.closest("#export")) popover($("export"), $("downloads"), false);
@@ -374,15 +421,36 @@ function init(data) {
   });
   applyFilters(true);
   $("export").disabled = false;
-  $("help").disabled = false;
 }
 
-try {
-  const response = await fetch("./graph.json");
+async function resource(path) {
+  const response = await fetch(path);
   if (!response.ok) throw new Error("HTTP " + response.status);
-  init(await response.json());
-} catch (error) {
-  console.error(error);
+  return response.json();
+}
+
+// 地址只含随机记录号和节点编号。旧版 #scl、#polar 等链接仍直达通信示例。
+const query = new URLSearchParams(location.search);
+const demo = query.get("demo");
+const id = query.get("id");
+window.addEventListener("hashchange", () => location.reload());
+try {
+  if (id) {
+    $("reader").hidden = false;
+    const graph = await getGraph(id);
+    if (!graph) throw new Error("missing");
+    init(graph, true);
+  } else if (demo || location.hash) {
+    $("reader").hidden = false;
+    if (Object.hasOwn(examples, demo)) {
+      init(exampleGraph(demo, (await resource("./samples.json")).corpora[0].files));
+    } else init(await resource("./graph.json"));
+  } else {
+    const {startHome} = await import("./graph-home.js");
+    startHome({icon, button, resource, openTemporary: graph => init(graph, true)});
+  }
+} catch {
+  $("reader").hidden = false;
   workspace.hidden = true;
-  $("stats").textContent = "图谱加载失败，请刷新页面后重试。";
+  $("stats").textContent = id ? "本浏览器中未找到这张图谱，请返回首页查看或导入备份。" : "图谱加载失败，请刷新页面后重试。";
 }

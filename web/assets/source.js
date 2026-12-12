@@ -18,7 +18,9 @@ export function openDocument(doc, chunk) {
   byId("document-meta").textContent = doc.path + location;
   const lines = splitLinesKeepEnds(doc.text);
   const list = byId("document-lines");
-  list.replaceChildren(...lines.map((text, index) => {
+  // 逐行写入片段，避免把长文的全部行作为参数展开导致栈溢出。
+  const content = document.createDocumentFragment();
+  lines.forEach((text, index) => {
     const number = index + 1;
     const focused = chunk && number >= chunk.startLine && number <= chunk.endLine;
     const node = el("li", focused ? "line focused" : "line");
@@ -41,8 +43,9 @@ export function openDocument(doc, chunk) {
       contents.textContent = line;
     }
     node.append(lineNumber, contents);
-    return node;
-  }));
+    content.append(node);
+  });
+  list.replaceChildren(content);
   dialog.showModal();
   dialog.scrollTop = 0;
   if (chunk) list.querySelector(".focused")?.scrollIntoView({block: "center"});
