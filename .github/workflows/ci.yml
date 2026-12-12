@@ -64,7 +64,8 @@ jobs:
         run: python -B scripts/evaluate_bundled.py --check-baseline evaluation/bundled_baseline.json --summary evaluation/ci_bundled.json --csv evaluation/ci_bundled.csv --source-commit "${{ github.sha }}"
       - name: Static site build and browser-parity tests
         run: |
-          node --test tests/static/core.test.mjs tests/static/model.test.mjs
+          npm test
+          python -B -m unittest discover -s tests -p "test_*graph.py" -v
           python -B scripts/export_web_fixtures.py --check
           python -B scripts/build_site.py --output _site
       - uses: actions/upload-artifact@v4

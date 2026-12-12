@@ -1,0 +1,2116 @@
+{
+  "versions": {
+    "03_译码入门": "b1d08c008defb03b23de9ed0d18c253670041b80b48c072e3d9af63a6994ca17",
+    "01_vivado_flow": "9e0023027ea0d6d2029d165795bc35ad7cdbb7f7a02306a7882c1f075e9d40f7",
+    "02_axi_stream": "f1f0bf33927aa72050f2e2188abe41be4e0814138eafe21fa58d4998aedc1f12",
+    "03_cdc_fifo": "4bd7f3b17a99f70bbd2833934d2c4ffed4852969fb9a0622b4a730f275c7c99a",
+    "04_xdc_clocks": "f16226ff7835612f1e871162c92d476ccfe4f9c608ddfedd85df29059d559828",
+    "05_timing_summary": "7bff19875f08d5f58a5b595c42e143c62f1dc22b2075f4f38bc0a0ba389d3732",
+    "06_memory_dsp": "4ff581aa0a76b2b7ca3558185ab4a970efb2ed36f472b26046693804e14f3f96",
+    "07_ila_debug": "eee75bed98d5d8355ca0aea26ecb25870b39e43f218b462e7298825e0f00b7df",
+    "08_polar_measurement": "8d4b1366fb79841adb9b24b73a253bdd277cdee8130861e2db9a6431bcc2fae6"
+  },
+  "nodes": [
+    {
+      "id": "scl",
+      "label": "SCL 译码",
+      "type": "method",
+      "aliases": [
+        "SCL",
+        "Successive Cancellation List",
+        "逐次消除列表译码"
+      ],
+      "description": "逐次消除列表译码在判决过程中最多保留 L 条候选路径，还可以借助 CRC 检验选择最终路径。",
+      "evidence": [
+        {
+          "doc": "03_译码入门",
+          "line": 9,
+          "quote": "SCL 是 successive cancellation list 的缩写，通常称为逐次消除列表译码。相比 SC 保留一条判决路径，SCL 在译码过程中最多保留 L 条候选路径。"
+        },
+        {
+          "doc": "03_译码入门",
+          "line": 12,
+          "quote": "CRC 辅助的 SCL 译码可以利用 CRC 检验辅助最终候选路径的选择。"
+        },
+        {
+          "doc": "08_polar_measurement",
+          "line": 13,
+          "quote": "同一张对比表应列出器件、时钟、N、K、SCL 列表大小、LLR 位宽、握手条件、测量阶段与测试向量来源。"
+        }
+      ]
+    },
+    {
+      "id": "sc",
+      "label": "SC 译码",
+      "type": "method",
+      "aliases": [
+        "SC",
+        "Successive Cancellation",
+        "逐次消除译码"
+      ],
+      "description": "逐次消除译码按顺序作出判决，每次判决都会用于后续处理。整个过程保留一条判决路径。",
+      "evidence": [
+        {
+          "doc": "03_译码入门",
+          "line": 6,
+          "quote": "SC 是 successive cancellation 的缩写，通常称为逐次消除译码。它按顺序进行判决，并将先前的判决用于后续处理。"
+        },
+        {
+          "doc": "03_译码入门",
+          "line": 9,
+          "quote": "相比 SC 保留一条判决路径，SCL 在译码过程中最多保留 L 条候选路径。"
+        }
+      ]
+    },
+    {
+      "id": "crc",
+      "label": "CRC 辅助",
+      "type": "method",
+      "aliases": [
+        "CRC",
+        "CRC 检验",
+        "CRC 辅助 SCL 译码"
+      ],
+      "description": "在 SCL 译码的最后选择阶段，可以用 CRC 检验结果帮助挑选候选路径。",
+      "evidence": [
+        {
+          "doc": "03_译码入门",
+          "line": 12,
+          "quote": "CRC 辅助的 SCL 译码可以利用 CRC 检验辅助最终候选路径的选择。"
+        }
+      ]
+    },
+    {
+      "id": "paths",
+      "label": "候选路径",
+      "type": "topic",
+      "aliases": [
+        "L 条候选路径",
+        "判决路径"
+      ],
+      "description": "SC 只保留一条判决路径。SCL 可以同时保留多条候选路径，最后再从中选择。",
+      "evidence": [
+        {
+          "doc": "03_译码入门",
+          "line": 9,
+          "quote": "相比 SC 保留一条判决路径，SCL 在译码过程中最多保留 L 条候选路径。"
+        },
+        {
+          "doc": "03_译码入门",
+          "line": 12,
+          "quote": "CRC 辅助的 SCL 译码可以利用 CRC 检验辅助最终候选路径的选择。"
+        }
+      ]
+    },
+    {
+      "id": "list-size",
+      "label": "列表大小 L",
+      "type": "parameter",
+      "aliases": [
+        "L",
+        "SCL 列表大小"
+      ],
+      "description": "L 表示 SCL 在译码过程中可保留的候选路径数上限。比较不同实现时，应注明这一参数。",
+      "evidence": [
+        {
+          "doc": "03_译码入门",
+          "line": 9,
+          "quote": "相比 SC 保留一条判决路径，SCL 在译码过程中最多保留 L 条候选路径。"
+        },
+        {
+          "doc": "08_polar_measurement",
+          "line": 13,
+          "quote": "同一张对比表应列出器件、时钟、N、K、SCL 列表大小、LLR 位宽、握手条件、测量阶段与测试向量来源。"
+        }
+      ]
+    },
+    {
+      "id": "comparison",
+      "label": "译码实验",
+      "type": "topic",
+      "aliases": [
+        "译码对比",
+        "比较条件",
+        "误码表现"
+      ],
+      "description": "比较两组实验前，先核对码长、码率、信道模型、信噪比定义和统计停止条件。记录误码表现时要标明指标。",
+      "evidence": [
+        {
+          "doc": "03_译码入门",
+          "line": 15,
+          "quote": "比较两组译码实验前，应核对码长、码率、信道模型、信噪比定义及统计停止条件。"
+        },
+        {
+          "doc": "03_译码入门",
+          "line": 18,
+          "quote": "记录误码表现时需要区分误比特率 BER 和误帧率 FER。只记录“错误率”会导致指标含义不明确。"
+        },
+        {
+          "doc": "08_polar_measurement",
+          "line": 13,
+          "quote": "同一张对比表应列出器件、时钟、N、K、SCL 列表大小、LLR 位宽、握手条件、测量阶段与测试向量来源。"
+        }
+      ]
+    },
+    {
+      "id": "ber",
+      "label": "误比特率 BER",
+      "type": "metric",
+      "aliases": [
+        "BER",
+        "误比特率"
+      ],
+      "description": "BER 记录比特层面的误码表现。报告中应写明这一指标，避免与按帧统计的 FER 混淆。",
+      "evidence": [
+        {
+          "doc": "03_译码入门",
+          "line": 18,
+          "quote": "记录误码表现时需要区分误比特率 BER 和误帧率 FER。只记录“错误率”会导致指标含义不明确。"
+        }
+      ]
+    },
+    {
+      "id": "fer",
+      "label": "误帧率 FER",
+      "type": "metric",
+      "aliases": [
+        "FER",
+        "误帧率"
+      ],
+      "description": "FER 记录帧层面的误码表现。仅写“错误率”无法判断记录的是 FER 还是 BER。",
+      "evidence": [
+        {
+          "doc": "03_译码入门",
+          "line": 18,
+          "quote": "记录误码表现时需要区分误比特率 BER 和误帧率 FER。只记录“错误率”会导致指标含义不明确。"
+        }
+      ]
+    },
+    {
+      "id": "polar",
+      "label": "Polar 译码",
+      "type": "topic",
+      "aliases": [
+        "Polar 码",
+        "Polar",
+        "Polar 译码 FPGA 性能测量"
+      ],
+      "description": "在 FPGA 上比较 Polar 译码器时，要统一延时端点和吞吐量的计算口径，并分别记录估算、仿真、实现和板测结果。",
+      "evidence": [
+        {
+          "doc": "08_polar_measurement",
+          "line": 13,
+          "quote": "同一张对比表应列出器件、时钟、N、K、SCL 列表大小、LLR 位宽、握手条件、测量阶段与测试向量来源。把估算的周期、仿真周期、实现后的时钟结果和板测量分开记录。现有笔记没有给出指定板卡的实测 Fmax、吞吐或译码延时。"
+        },
+        {
+          "doc": "08_polar_measurement",
+          "line": 5,
+          "quote": "逐帧记录从首个输入握手到首个输出握手的首输出延时。若要量化一帧何时完整离开，另记录到末个输出握手的完成延时。译码核内部延时也可单独测量，报告需写清起止事件、周期间隔和接口背压条件。"
+        },
+        {
+          "doc": "08_polar_measurement",
+          "line": 9,
+          "quote": "用稳态相邻完成帧的平均间隔估算持续吞吐。周期单位下，信息吞吐量 = 每帧有效信息位数 × 时钟频率 ÷ 平均帧间隔周期数。写清 K 是否剔除 CRC，避免和 N 或率匹配后的发送长度混用。"
+        }
+      ]
+    },
+    {
+      "id": "first-latency",
+      "label": "首输出延时",
+      "type": "metric",
+      "aliases": [
+        "首输出时延"
+      ],
+      "description": "从一帧的首个输入握手量到首个输出握手，用于观察这一帧多久开始输出。",
+      "evidence": [
+        {
+          "doc": "08_polar_measurement",
+          "line": 5,
+          "quote": "逐帧记录从首个输入握手到首个输出握手的首输出延时。"
+        }
+      ]
+    },
+    {
+      "id": "frame-latency",
+      "label": "完成延时",
+      "type": "metric",
+      "aliases": [
+        "完整帧延时",
+        "整帧时延"
+      ],
+      "description": "从一帧的首个输入握手量到末个输出握手，用于观察整帧何时传输完毕。",
+      "evidence": [
+        {
+          "doc": "08_polar_measurement",
+          "line": 5,
+          "quote": "逐帧记录从首个输入握手到首个输出握手的首输出延时。若要量化一帧何时完整离开，另记录到末个输出握手的完成延时。"
+        }
+      ]
+    },
+    {
+      "id": "throughput",
+      "label": "信息吞吐量",
+      "type": "metric",
+      "aliases": [
+        "信息吞吐",
+        "持续吞吐",
+        "吞吐量"
+      ],
+      "description": "用稳态下相邻完成帧的平均间隔估算持续吞吐。笔记中的 64 Mbit/s 是教学算例。",
+      "evidence": [
+        {
+          "doc": "08_polar_measurement",
+          "line": 9,
+          "quote": "用稳态相邻完成帧的平均间隔估算持续吞吐。周期单位下，信息吞吐量 = 每帧有效信息位数 × 时钟频率 ÷ 平均帧间隔周期数。写清 K 是否剔除 CRC，避免和 N 或率匹配后的发送长度混用。"
+        },
+        {
+          "doc": "08_polar_measurement",
+          "line": 17,
+          "quote": "若每帧输出 128 个有效信息位、时钟为 100 MHz，稳态每 200 周期完成一帧，则信息吞吐为 64 Mbit/s。这组数字用于说明计算口径。"
+        }
+      ]
+    },
+    {
+      "id": "formula",
+      "label": "吞吐量公式",
+      "type": "formula",
+      "aliases": [
+        "信息吞吐量公式",
+        "吞吐量计算公式"
+      ],
+      "description": "信息吞吐量 = 每帧有效信息位数 × 时钟频率 ÷ 平均帧间隔周期数。算例中，128 位 × 100 MHz ÷ 200 = 64 Mbit/s。",
+      "evidence": [
+        {
+          "doc": "08_polar_measurement",
+          "line": 9,
+          "quote": "周期单位下，信息吞吐量 = 每帧有效信息位数 × 时钟频率 ÷ 平均帧间隔周期数。"
+        },
+        {
+          "doc": "08_polar_measurement",
+          "line": 17,
+          "quote": "若每帧输出 128 个有效信息位、时钟为 100 MHz，稳态每 200 周期完成一帧，则信息吞吐为 64 Mbit/s。这组数字用于说明计算口径。"
+        }
+      ]
+    },
+    {
+      "id": "frame-gap",
+      "label": "平均帧间隔",
+      "type": "parameter",
+      "aliases": [
+        "平均帧间隔周期数",
+        "稳态帧间隔"
+      ],
+      "description": "在稳态下统计相邻两帧完成事件之间的间隔并取平均。用周期数表示这个间隔，就可以结合频率计算吞吐量。",
+      "evidence": [
+        {
+          "doc": "08_polar_measurement",
+          "line": 9,
+          "quote": "用稳态相邻完成帧的平均间隔估算持续吞吐。周期单位下，信息吞吐量 = 每帧有效信息位数 × 时钟频率 ÷ 平均帧间隔周期数。"
+        }
+      ]
+    },
+    {
+      "id": "payload",
+      "label": "有效信息位数",
+      "type": "parameter",
+      "aliases": [
+        "K",
+        "每帧有效信息位数"
+      ],
+      "description": "计算信息吞吐量需要每帧的有效信息位数。使用 K 时须说明是否剔除了 CRC，并与 N 和率匹配后的发送长度区分开。",
+      "evidence": [
+        {
+          "doc": "08_polar_measurement",
+          "line": 9,
+          "quote": "周期单位下，信息吞吐量 = 每帧有效信息位数 × 时钟频率 ÷ 平均帧间隔周期数。写清 K 是否剔除 CRC，避免和 N 或率匹配后的发送长度混用。"
+        }
+      ]
+    },
+    {
+      "id": "handshake",
+      "label": "AXI4-Stream 握手",
+      "type": "topic",
+      "aliases": [
+        "AXI4-Stream",
+        "AXI Stream",
+        "握手",
+        "握手条件"
+      ],
+      "description": "在时钟上升沿，TVALID 和 TREADY 同时为 1 才完成一拍传输。计数器、地址与帧内位置都应按实际握手推进。",
+      "evidence": [
+        {
+          "doc": "02_axi_stream",
+          "line": 5,
+          "quote": "在时钟上升沿，只有 TVALID 和 TREADY 同时为 1 才传输一拍。TVALID 表示发送端持有有效负载，TREADY 表示接收端当前可以接收。"
+        },
+        {
+          "doc": "02_axi_stream",
+          "line": 9,
+          "quote": "计数器、地址和帧内位置应按真实握手推进。"
+        },
+        {
+          "doc": "08_polar_measurement",
+          "line": 5,
+          "quote": "逐帧记录从首个输入握手到首个输出握手的首输出延时。若要量化一帧何时完整离开，另记录到末个输出握手的完成延时。"
+        },
+        {
+          "doc": "07_ila_debug",
+          "line": 5,
+          "quote": "上板调试时，用 ILA 在相关逻辑时钟下采集内部信号。先选最小的探针集合，例如输入和输出的有效、就绪与帧尾信号，配合状态机、帧号、计数器或错误标志。"
+        }
+      ]
+    },
+    {
+      "id": "valid",
+      "label": "TVALID",
+      "type": "parameter",
+      "aliases": [
+        "发送有效",
+        "有效信号"
+      ],
+      "description": "TVALID 表示发送端持有有效负载。发送端可以先将它置为 1，再等待接收端就绪。",
+      "evidence": [
+        {
+          "doc": "02_axi_stream",
+          "line": 5,
+          "quote": "TVALID 表示发送端持有有效负载，TREADY 表示接收端当前可以接收。发送端可以先置 TVALID，等待接收端完成握手。"
+        }
+      ]
+    },
+    {
+      "id": "ready",
+      "label": "TREADY",
+      "type": "parameter",
+      "aliases": [
+        "接收就绪",
+        "就绪信号"
+      ],
+      "description": "TREADY 表示接收端当前可以接收。在时钟上升沿，它与 TVALID 同时为 1 才能完成传输。",
+      "evidence": [
+        {
+          "doc": "02_axi_stream",
+          "line": 5,
+          "quote": "在时钟上升沿，只有 TVALID 和 TREADY 同时为 1 才传输一拍。TVALID 表示发送端持有有效负载，TREADY 表示接收端当前可以接收。"
+        }
+      ]
+    },
+    {
+      "id": "last",
+      "label": "TLAST",
+      "type": "parameter",
+      "aliases": [
+        "帧尾",
+        "帧尾信号"
+      ],
+      "description": "TLAST 标识数据包末尾。译码器按帧对接时，必须在这一拍同时完成握手，才能记为接收了一帧。",
+      "evidence": [
+        {
+          "doc": "02_axi_stream",
+          "line": 13,
+          "quote": "TLAST 标识当前有效数据拍在应用定义的数据包末尾。译码器按帧对接时，只有同时握手的 TLAST 才计为已接收的帧尾。"
+        },
+        {
+          "doc": "07_ila_debug",
+          "line": 5,
+          "quote": "上板调试时，用 ILA 在相关逻辑时钟下采集内部信号。先选最小的探针集合，例如输入和输出的有效、就绪与帧尾信号，配合状态机、帧号、计数器或错误标志。"
+        }
+      ]
+    },
+    {
+      "id": "backpressure",
+      "label": "背压",
+      "type": "topic",
+      "aliases": [
+        "接口背压",
+        "输出堵塞"
+      ],
+      "description": "发送端有有效负载而接收端尚未就绪时，发送端须保持有效信号、数据和已启用的边带信号稳定，直到接收成功。",
+      "evidence": [
+        {
+          "doc": "02_axi_stream",
+          "line": 9,
+          "quote": "当 TVALID 为 1 而 TREADY 为 0，发送端保持 TVALID、TDATA 和已启用的 TLAST 等边带信号稳定，直到这一拍被接收。计数器、地址和帧内位置应按真实握手推进。"
+        },
+        {
+          "doc": "07_ila_debug",
+          "line": 9,
+          "quote": "如果需要看到输出堵塞，触发条件可设为输出有效且下游未就绪。"
+        },
+        {
+          "doc": "08_polar_measurement",
+          "line": 5,
+          "quote": "译码核内部延时也可单独测量，报告需写清起止事件、周期间隔和接口背压条件。"
+        },
+        {
+          "doc": "01_vivado_flow",
+          "line": 5,
+          "quote": "译码器可用同一批已知输入对照参考模型，检查帧尾、首帧、背压与复位后的行为。"
+        }
+      ]
+    },
+    {
+      "id": "ila",
+      "label": "ILA 调试",
+      "type": "method",
+      "aliases": [
+        "ILA",
+        "板上调试"
+      ],
+      "description": "用 ILA 在相关逻辑时钟下采集内部信号。排查译码故障时，可先检查一帧是否真正进入和离开，再定位帧内停滞的位置。",
+      "evidence": [
+        {
+          "doc": "07_ila_debug",
+          "line": 5,
+          "quote": "上板调试时，用 ILA 在相关逻辑时钟下采集内部信号。"
+        },
+        {
+          "doc": "07_ila_debug",
+          "line": 13,
+          "quote": "下发对应实现的编程文件，在 Hardware Manager 配置触发、启动捕获，再核对波形。通信译码可以先检查一帧是否真正进入和离开，再定位帧内某个路径计数或流水阶段是否推进。记录探针所属时钟域和触发条件。"
+        }
+      ]
+    },
+    {
+      "id": "probes",
+      "label": "ILA 探针",
+      "type": "parameter",
+      "aliases": [
+        "探针集合",
+        "探针"
+      ],
+      "description": "先选能定位问题的最小信号集合。观察译码接口时，可采集有效、就绪、帧尾信号，结合帧号或状态机核对。",
+      "evidence": [
+        {
+          "doc": "07_ila_debug",
+          "line": 5,
+          "quote": "上板调试时，用 ILA 在相关逻辑时钟下采集内部信号。先选最小的探针集合，例如输入和输出的有效、就绪与帧尾信号，配合状态机、帧号、计数器或错误标志。"
+        },
+        {
+          "doc": "07_ila_debug",
+          "line": 13,
+          "quote": "记录探针所属时钟域和触发条件。"
+        }
+      ]
+    },
+    {
+      "id": "trigger",
+      "label": "触发条件",
+      "type": "parameter",
+      "aliases": [
+        "波形触发"
+      ],
+      "description": "设置触发条件，指定要观察的事件。把触发位置放在捕获窗口中间，可以保留事件前后的样本。",
+      "evidence": [
+        {
+          "doc": "07_ila_debug",
+          "line": 9,
+          "quote": "如果需要看到输出堵塞，触发条件可设为输出有效且下游未就绪。将触发位置放在捕获窗口中间能保留事件前后样本。"
+        },
+        {
+          "doc": "07_ila_debug",
+          "line": 13,
+          "quote": "下发对应实现的编程文件，在 Hardware Manager 配置触发、启动捕获，再核对波形。"
+        }
+      ]
+    },
+    {
+      "id": "depth",
+      "label": "采样深度",
+      "type": "parameter",
+      "aliases": [],
+      "description": "采样深度会影响一次捕获能覆盖的过程，包括复位、输入进入和输出完成等事件。",
+      "evidence": [
+        {
+          "doc": "07_ila_debug",
+          "line": 9,
+          "quote": "将触发位置放在捕获窗口中间能保留事件前后样本。复位、输入进入和输出完成是否都能看到，还取决于可配置的采样深度。"
+        }
+      ]
+    },
+    {
+      "id": "simulation",
+      "label": "行为仿真",
+      "type": "method",
+      "aliases": [
+        "RTL 行为仿真"
+      ],
+      "description": "用测试平台检查 RTL 在复位、输入、输出和边界条件下的行为。验证译码器时，可将同一批已知输入送给设计和参考模型进行对照。",
+      "evidence": [
+        {
+          "doc": "01_vivado_flow",
+          "line": 5,
+          "quote": "行为仿真用测试平台检查 RTL 在复位、输入、输出和边界条件下的逻辑行为。译码器可用同一批已知输入对照参考模型，检查帧尾、首帧、背压与复位后的行为。行为仿真通过后，仍需检查实现后的时序报告。"
+        }
+      ]
+    },
+    {
+      "id": "rtl",
+      "label": "RTL",
+      "type": "topic",
+      "aliases": [
+        "RTL 设计"
+      ],
+      "description": "行为仿真检查 RTL 描述的逻辑行为。综合再把 RTL 转成目标器件上的逻辑网表。",
+      "evidence": [
+        {
+          "doc": "01_vivado_flow",
+          "line": 5,
+          "quote": "行为仿真用测试平台检查 RTL 在复位、输入、输出和边界条件下的逻辑行为。"
+        },
+        {
+          "doc": "01_vivado_flow",
+          "line": 9,
+          "quote": "综合把 RTL 转成目标器件上的逻辑网表，并可查看资源初估。"
+        },
+        {
+          "doc": "06_memory_dsp",
+          "line": 5,
+          "quote": "希望 Vivado 把缓存推断为 BRAM 时，先检查 RTL 的读时序、端口形态和复位写法。"
+        }
+      ]
+    },
+    {
+      "id": "synthesis",
+      "label": "综合",
+      "type": "method",
+      "aliases": [
+        "逻辑综合"
+      ],
+      "description": "综合将 RTL 转成面向目标器件的逻辑网表。此时可以初步检查资源用量，后续实现优化仍可能改变结果。",
+      "evidence": [
+        {
+          "doc": "01_vivado_flow",
+          "line": 9,
+          "quote": "综合把 RTL 转成目标器件上的逻辑网表，并可查看资源初估。"
+        },
+        {
+          "doc": "06_memory_dsp",
+          "line": 13,
+          "quote": "综合后查看 report_utilization，按层级核对 LUT、寄存器、BRAM 和 DSP 数量。实现中的优化可能改变最终资源用量。"
+        }
+      ]
+    },
+    {
+      "id": "implementation",
+      "label": "实现",
+      "type": "method",
+      "aliases": [
+        "布局布线",
+        "布线后实现"
+      ],
+      "description": "实现阶段完成优化、布局和布线。布线后可以检查时序约束，随后再生成编程文件并上板验证。",
+      "evidence": [
+        {
+          "doc": "01_vivado_flow",
+          "line": 9,
+          "quote": "实现阶段完成优化、布局和布线。布局布线结束后，报告会基于实现后的连线与时序模型检查约束。生成编程文件并上板，是后续验证步骤。"
+        },
+        {
+          "doc": "05_timing_summary",
+          "line": 9,
+          "quote": "时序签核要结合布线后的时序报告，核对建立、保持和未约束路径。"
+        },
+        {
+          "doc": "07_ila_debug",
+          "line": 13,
+          "quote": "下发对应实现的编程文件，在 Hardware Manager 配置触发、启动捕获，再核对波形。"
+        },
+        {
+          "doc": "06_memory_dsp",
+          "line": 13,
+          "quote": "实现中的优化可能改变最终资源用量。"
+        }
+      ]
+    },
+    {
+      "id": "utilization",
+      "label": "资源报告",
+      "type": "topic",
+      "aliases": [
+        "report_utilization",
+        "资源用量"
+      ],
+      "description": "综合后用 report_utilization 按层级核对资源数量。比较两版译码器时，应保持器件、设计层级和报告阶段一致。",
+      "evidence": [
+        {
+          "doc": "06_memory_dsp",
+          "line": 13,
+          "quote": "综合后查看 report_utilization，按层级核对 LUT、寄存器、BRAM 和 DSP 数量。实现中的优化可能改变最终资源用量。对照两版译码器时，用相同器件、同一设计层级和同一报告阶段。"
+        },
+        {
+          "doc": "01_vivado_flow",
+          "line": 9,
+          "quote": "综合把 RTL 转成目标器件上的逻辑网表，并可查看资源初估。"
+        }
+      ]
+    },
+    {
+      "id": "bram",
+      "label": "BRAM",
+      "type": "topic",
+      "aliases": [],
+      "description": "BRAM 使用同步读。希望把缓存推断为 BRAM 时，需检查读时序、端口形态和复位写法，并把读取延迟计入调度。",
+      "evidence": [
+        {
+          "doc": "06_memory_dsp",
+          "line": 5,
+          "quote": "希望 Vivado 把缓存推断为 BRAM 时，先检查 RTL 的读时序、端口形态和复位写法。BRAM 使用同步读。"
+        },
+        {
+          "doc": "06_memory_dsp",
+          "line": 9,
+          "quote": "较深的 LLR 或路径缓存可优先评估 BRAM，并把读取延迟算进调度。"
+        },
+        {
+          "doc": "06_memory_dsp",
+          "line": 13,
+          "quote": "综合后查看 report_utilization，按层级核对 LUT、寄存器、BRAM 和 DSP 数量。"
+        }
+      ]
+    },
+    {
+      "id": "lutram",
+      "label": "LUTRAM",
+      "type": "topic",
+      "aliases": [],
+      "description": "需要异步读出的小容量查找表可以考虑 LUTRAM。实际映射还取决于 RTL 写法和目标器件。",
+      "evidence": [
+        {
+          "doc": "06_memory_dsp",
+          "line": 5,
+          "quote": "带异步读的数组可能映射到 LUTRAM 或组合逻辑，取决于编码方式和目标器件。"
+        },
+        {
+          "doc": "06_memory_dsp",
+          "line": 9,
+          "quote": "小容量且希望异步读出的查找表可以考虑 LUTRAM。"
+        }
+      ]
+    },
+    {
+      "id": "dsp",
+      "label": "DSP",
+      "type": "topic",
+      "aliases": [],
+      "description": "硬件乘加或乘累加可以考虑使用 DSP。实际映射取决于目标器件特性、位宽和综合结果。",
+      "evidence": [
+        {
+          "doc": "06_memory_dsp",
+          "line": 9,
+          "quote": "硬件乘加或乘累加可以考虑 DSP，资源映射仍由器件特性、位宽与综合结果决定。"
+        },
+        {
+          "doc": "06_memory_dsp",
+          "line": 13,
+          "quote": "综合后查看 report_utilization，按层级核对 LUT、寄存器、BRAM 和 DSP 数量。"
+        }
+      ]
+    },
+    {
+      "id": "cache",
+      "label": "LLR 与路径缓存",
+      "type": "topic",
+      "aliases": [
+        "LLR 缓存",
+        "路径缓存"
+      ],
+      "description": "为较深的路径缓存或 LLR 缓存选片上存储时，可先评估 BRAM，并把读取延迟纳入调度。",
+      "evidence": [
+        {
+          "doc": "06_memory_dsp",
+          "line": 9,
+          "quote": "较深的 LLR 或路径缓存可优先评估 BRAM，并把读取延迟算进调度。"
+        }
+      ]
+    },
+    {
+      "id": "timing",
+      "label": "时序签核",
+      "type": "method",
+      "aliases": [
+        "时序报告",
+        "Vivado 时序分析",
+        "时序检查"
+      ],
+      "description": "查看布线后的时序报告，核对建立、保持和未约束路径。即使最差裕量合格，也要检查约束与异常路径是否覆盖实际设计。",
+      "evidence": [
+        {
+          "doc": "05_timing_summary",
+          "line": 9,
+          "quote": "时序签核要结合布线后的时序报告，核对建立、保持和未约束路径。最差裕量显示合格时，仍要检查时钟约束与异常路径是否覆盖了实际设计。对异常的时钟交互，回查其约束和跨域传输结构。"
+        },
+        {
+          "doc": "05_timing_summary",
+          "line": 5,
+          "quote": "WNS 是最差的建立时序裕量。若 WNS 为负，说明至少有一条被分析的建立路径未达要求。TNS 汇总违例端点的最差负裕量，可衡量整体违例程度。保持时序另看 WHS 和 THS。"
+        },
+        {
+          "doc": "05_timing_summary",
+          "line": 13,
+          "quote": "记录起点、终点、源和目标时钟、逻辑级数与连线延迟占比。逻辑级数高时排查长组合路径，布线延迟高时关注扇出或布局。"
+        },
+        {
+          "doc": "01_vivado_flow",
+          "line": 5,
+          "quote": "行为仿真通过后，仍需检查实现后的时序报告。"
+        },
+        {
+          "doc": "01_vivado_flow",
+          "line": 9,
+          "quote": "布局布线结束后，报告会基于实现后的连线与时序模型检查约束。"
+        }
+      ]
+    },
+    {
+      "id": "wns",
+      "label": "WNS",
+      "type": "metric",
+      "aliases": [
+        "最差建立裕量",
+        "最差的建立时序裕量"
+      ],
+      "description": "WNS 反映最差的建立时序裕量。负值说明至少有一条被分析的建立路径未达到要求。",
+      "evidence": [
+        {
+          "doc": "05_timing_summary",
+          "line": 5,
+          "quote": "WNS 是最差的建立时序裕量。若 WNS 为负，说明至少有一条被分析的建立路径未达要求。"
+        }
+      ]
+    },
+    {
+      "id": "tns",
+      "label": "TNS",
+      "type": "metric",
+      "aliases": [
+        "总负裕量"
+      ],
+      "description": "TNS 汇总违例端点的最差负裕量，用于衡量整体建立时序违例程度。",
+      "evidence": [
+        {
+          "doc": "05_timing_summary",
+          "line": 5,
+          "quote": "TNS 汇总违例端点的最差负裕量，可衡量整体违例程度。"
+        }
+      ]
+    },
+    {
+      "id": "hold",
+      "label": "保持时序",
+      "type": "topic",
+      "aliases": [
+        "保持时序检查"
+      ],
+      "description": "检查保持时序时，应单独查看 WHS 和 THS。时序签核还要核对建立时序与未约束路径。",
+      "evidence": [
+        {
+          "doc": "05_timing_summary",
+          "line": 5,
+          "quote": "保持时序另看 WHS 和 THS。"
+        },
+        {
+          "doc": "05_timing_summary",
+          "line": 9,
+          "quote": "时序签核要结合布线后的时序报告，核对建立、保持和未约束路径。"
+        }
+      ]
+    },
+    {
+      "id": "critical",
+      "label": "违例路径",
+      "type": "topic",
+      "aliases": [
+        "时序违例路径"
+      ],
+      "description": "先记录违例路径的起点、终点和两端时钟。逻辑级数高时排查长组合路径，布线延迟高时检查扇出或布局。",
+      "evidence": [
+        {
+          "doc": "05_timing_summary",
+          "line": 13,
+          "quote": "记录起点、终点、源和目标时钟、逻辑级数与连线延迟占比。逻辑级数高时排查长组合路径，布线延迟高时关注扇出或布局。"
+        }
+      ]
+    },
+    {
+      "id": "constraints",
+      "label": "时钟约束",
+      "type": "topic",
+      "aliases": [
+        "XDC",
+        "Vivado XDC"
+      ],
+      "description": "编制 XDC 时，先核对时钟来源、频率、分频关系和跨域边界。判断是否切断跨域时序前，还要确认真实的时钟关系与 CDC 结构。",
+      "evidence": [
+        {
+          "doc": "04_xdc_clocks",
+          "line": 13,
+          "quote": "编制约束时，先核对时钟来源、频率、分频关系和跨域边界。查看 report_clocks 与时钟交互报告也能帮助发现缺失或不合理的关系。判断是否应该切断某组跨域时序之前，先确认真实时钟关系和 CDC 结构。"
+        },
+        {
+          "doc": "04_xdc_clocks",
+          "line": 5,
+          "quote": "XDC 中用 create_clock 描述外部主时钟的周期和波形。"
+        },
+        {
+          "doc": "04_xdc_clocks",
+          "line": 9,
+          "quote": "需要手动描述分频、倍频或移相时，用 create_generated_clock 表达生成时钟与上游主时钟的关系。"
+        },
+        {
+          "doc": "05_timing_summary",
+          "line": 9,
+          "quote": "最差裕量显示合格时，仍要检查时钟约束与异常路径是否覆盖了实际设计。对异常的时钟交互，回查其约束和跨域传输结构。"
+        }
+      ]
+    },
+    {
+      "id": "primary",
+      "label": "主时钟",
+      "type": "topic",
+      "aliases": [
+        "create_clock",
+        "外部主时钟"
+      ],
+      "description": "用 create_clock 描述外部主时钟的周期和波形。板上输入时钟一般约束在对应端口，参数要以实际配置为准。",
+      "evidence": [
+        {
+          "doc": "04_xdc_clocks",
+          "line": 5,
+          "quote": "XDC 中用 create_clock 描述外部主时钟的周期和波形。板上输入时钟一般约束在相应端口。例如一个 100 MHz 的时钟周期是 10 ns，填写时仍要以实际板卡和设计配置为准。"
+        },
+        {
+          "doc": "04_xdc_clocks",
+          "line": 9,
+          "quote": "需要手动描述分频、倍频或移相时，用 create_generated_clock 表达生成时钟与上游主时钟的关系。"
+        }
+      ]
+    },
+    {
+      "id": "generated",
+      "label": "生成时钟",
+      "type": "topic",
+      "aliases": [
+        "create_generated_clock"
+      ],
+      "description": "需要手动描述分频、倍频或移相时，应明确上游时钟来源。工具有时可从 MMCM 等资源推导时钟，补约束前先查现有时钟。",
+      "evidence": [
+        {
+          "doc": "04_xdc_clocks",
+          "line": 9,
+          "quote": "需要手动描述分频、倍频或移相时，用 create_generated_clock 表达生成时钟与上游主时钟的关系。用明确的引脚或端口指定上游来源。MMCM 等专用资源有时会由工具推导生成时钟，先查询已有时钟，再补缺失约束。"
+        }
+      ]
+    },
+    {
+      "id": "clock-report",
+      "label": "时钟报告",
+      "type": "topic",
+      "aliases": [
+        "report_clocks",
+        "时钟交互报告"
+      ],
+      "description": "查看 report_clocks 和时钟交互报告，可以帮助发现缺失或不合理的时钟关系。",
+      "evidence": [
+        {
+          "doc": "04_xdc_clocks",
+          "line": 13,
+          "quote": "编制约束时，先核对时钟来源、频率、分频关系和跨域边界。查看 report_clocks 与时钟交互报告也能帮助发现缺失或不合理的关系。"
+        }
+      ]
+    },
+    {
+      "id": "cdc",
+      "label": "跨时钟域",
+      "type": "topic",
+      "aliases": [
+        "CDC",
+        "跨域传输",
+        "跨域边界"
+      ],
+      "description": "跨时钟域传输要区分慢变化电平、脉冲事件和持续数据流，分别选择适合的同步或缓存方式。",
+      "evidence": [
+        {
+          "doc": "03_cdc_fifo",
+          "line": 5,
+          "quote": "跨时钟域的单比特慢变化电平可以使用目标时钟域的同步寄存器链降低亚稳态传播概率。源端脉冲若短于目标域的采样机会，可能被漏采。脉冲事件用专门的脉冲同步或请求应答机制，并检查允许的事件间隔。"
+        },
+        {
+          "doc": "03_cdc_fifo",
+          "line": 9,
+          "quote": "相关的多位数据需要保持同一笔数据的一致性。配置总线偶尔跨域时，可使用带握手的数据同步。持续跨域数据流宜使用异步 FIFO，用独立写入与读取时钟传输数据。逐位同步相关数据可能得到不属于任何一次发送的组合值。"
+        },
+        {
+          "doc": "04_xdc_clocks",
+          "line": 13,
+          "quote": "判断是否应该切断某组跨域时序之前，先确认真实时钟关系和 CDC 结构。"
+        }
+      ]
+    },
+    {
+      "id": "sync",
+      "label": "同步寄存器链",
+      "type": "method",
+      "aliases": [
+        "单比特同步"
+      ],
+      "description": "对单比特慢变化电平，可在目标时钟域使用同步寄存器链，降低亚稳态传播概率。",
+      "evidence": [
+        {
+          "doc": "03_cdc_fifo",
+          "line": 5,
+          "quote": "跨时钟域的单比特慢变化电平可以使用目标时钟域的同步寄存器链降低亚稳态传播概率。"
+        }
+      ]
+    },
+    {
+      "id": "pulse",
+      "label": "脉冲同步",
+      "type": "method",
+      "aliases": [
+        "跨域脉冲同步"
+      ],
+      "description": "源端脉冲太短时，目标时钟域可能漏采。脉冲事件需使用专门的同步或请求应答机制，并检查事件间隔。",
+      "evidence": [
+        {
+          "doc": "03_cdc_fifo",
+          "line": 5,
+          "quote": "源端脉冲若短于目标域的采样机会，可能被漏采。脉冲事件用专门的脉冲同步或请求应答机制，并检查允许的事件间隔。"
+        }
+      ]
+    },
+    {
+      "id": "fifo",
+      "label": "异步 FIFO",
+      "type": "method",
+      "aliases": [
+        "FIFO"
+      ],
+      "description": "持续跨域的数据流可以通过异步 FIFO 传输，读写两侧分别使用独立时钟。验证时要检查数据次序、完整性和边界条件。",
+      "evidence": [
+        {
+          "doc": "03_cdc_fifo",
+          "line": 9,
+          "quote": "持续跨域数据流宜使用异步 FIFO，用独立写入与读取时钟传输数据。"
+        },
+        {
+          "doc": "03_cdc_fifo",
+          "line": 13,
+          "quote": "写域检查满标志，读域检查空标志，按所选 IP 的时钟域和复位要求使用控制信号。仿真至少覆盖两域时钟速率不等、满、空、连续写读和复位释放。检查次序、数据完整性和边界条件。"
+        }
+      ]
+    },
+    {
+      "id": "fifo-flags",
+      "label": "满空标志",
+      "type": "parameter",
+      "aliases": [
+        "满标志",
+        "空标志"
+      ],
+      "description": "写时钟域检查满标志，读时钟域检查空标志。使用控制信号时要遵循所选 IP 的时钟域和复位要求。",
+      "evidence": [
+        {
+          "doc": "03_cdc_fifo",
+          "line": 13,
+          "quote": "写域检查满标志，读域检查空标志，按所选 IP 的时钟域和复位要求使用控制信号。"
+        }
+      ]
+    },
+    {
+      "id": "testbench",
+      "label": "测试平台",
+      "type": "topic",
+      "aliases": [],
+      "description": "行为仿真用测试平台提供输入与复位条件，检查 RTL 在正常流程和边界条件下的逻辑行为。",
+      "evidence": [
+        {
+          "doc": "01_vivado_flow",
+          "line": 5,
+          "quote": "行为仿真用测试平台检查 RTL 在复位、输入、输出和边界条件下的逻辑行为。"
+        }
+      ]
+    },
+    {
+      "id": "mmcm",
+      "label": "MMCM",
+      "type": "topic",
+      "aliases": [],
+      "description": "工具有时可以从 MMCM 等专用资源推导出生成时钟。手动补充约束前，应先查已有时钟。",
+      "evidence": [
+        {
+          "doc": "04_xdc_clocks",
+          "line": 9,
+          "quote": "MMCM 等专用资源有时会由工具推导生成时钟，先查询已有时钟，再补缺失约束。"
+        }
+      ]
+    },
+    {
+      "id": "sync-read",
+      "label": "同步读",
+      "type": "method",
+      "aliases": [],
+      "description": "BRAM 使用同步读。选择 BRAM 作为缓存时，应把读取延迟计入调度。",
+      "evidence": [
+        {
+          "doc": "06_memory_dsp",
+          "line": 5,
+          "quote": "BRAM 使用同步读。"
+        },
+        {
+          "doc": "06_memory_dsp",
+          "line": 9,
+          "quote": "较深的 LLR 或路径缓存可优先评估 BRAM，并把读取延迟算进调度。"
+        }
+      ]
+    },
+    {
+      "id": "async-read",
+      "label": "异步读",
+      "type": "method",
+      "aliases": [],
+      "description": "带异步读的数组可能映射到 LUTRAM 或组合逻辑，具体取决于编码方式和目标器件。",
+      "evidence": [
+        {
+          "doc": "06_memory_dsp",
+          "line": 5,
+          "quote": "带异步读的数组可能映射到 LUTRAM 或组合逻辑，取决于编码方式和目标器件。"
+        }
+      ]
+    },
+    {
+      "id": "capture-window",
+      "label": "捕获窗口",
+      "type": "topic",
+      "aliases": [],
+      "description": "把触发位置放在捕获窗口中间，可以同时观察事件发生前后的采样结果。",
+      "evidence": [
+        {
+          "doc": "07_ila_debug",
+          "line": 9,
+          "quote": "将触发位置放在捕获窗口中间能保留事件前后样本"
+        }
+      ]
+    },
+    {
+      "id": "hardware-manager",
+      "label": "Hardware Manager",
+      "type": "topic",
+      "aliases": [],
+      "description": "在 Hardware Manager 中配置触发、启动捕获，然后核对板上的波形。",
+      "evidence": [
+        {
+          "doc": "07_ila_debug",
+          "line": 13,
+          "quote": "在 Hardware Manager 配置触发、启动捕获，再核对波形"
+        }
+      ]
+    },
+    {
+      "id": "clock-frequency",
+      "label": "时钟频率",
+      "type": "parameter",
+      "aliases": [],
+      "description": "按周期统计帧间隔时，时钟频率用于将每周期的有效信息位数换算为每秒的有效信息位数。",
+      "evidence": [
+        {
+          "doc": "08_polar_measurement",
+          "line": 9,
+          "quote": "信息吞吐量 = 每帧有效信息位数 × 时钟频率 ÷ 平均帧间隔周期数。"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "source": "scl",
+      "target": "sc",
+      "relation": "对比",
+      "description": "SC 只保留一条判决路径，SCL 在译码过程中最多可以保留 L 条候选路径。",
+      "evidence": [
+        {
+          "doc": "03_译码入门",
+          "line": 9,
+          "quote": "相比 SC 保留一条判决路径，SCL 在译码过程中最多保留 L 条候选路径。"
+        }
+      ]
+    },
+    {
+      "source": "scl",
+      "target": "paths",
+      "relation": "保留",
+      "description": "SCL 在译码过程中保留候选路径，保留的条数不超过 L。",
+      "evidence": [
+        {
+          "doc": "03_译码入门",
+          "line": 9,
+          "quote": "相比 SC 保留一条判决路径，SCL 在译码过程中最多保留 L 条候选路径。"
+        }
+      ]
+    },
+    {
+      "source": "scl",
+      "target": "list-size",
+      "relation": "受限于",
+      "description": "列表大小 L 限制了 SCL 可同时保留的候选路径数。笔记没有给出不同 L 对应的性能数值。",
+      "evidence": [
+        {
+          "doc": "03_译码入门",
+          "line": 9,
+          "quote": "相比 SC 保留一条判决路径，SCL 在译码过程中最多保留 L 条候选路径。"
+        },
+        {
+          "doc": "03_译码入门",
+          "line": 12,
+          "quote": "本笔记没有给出不同列表大小下的数值性能。"
+        },
+        {
+          "doc": "08_polar_measurement",
+          "line": 13,
+          "quote": "同一张对比表应列出器件、时钟、N、K、SCL 列表大小、LLR 位宽、握手条件、测量阶段与测试向量来源。"
+        }
+      ]
+    },
+    {
+      "source": "scl",
+      "target": "crc",
+      "relation": "可借助",
+      "description": "SCL 可以在最终选路时引入 CRC 检验。",
+      "evidence": [
+        {
+          "doc": "03_译码入门",
+          "line": 12,
+          "quote": "CRC 辅助的 SCL 译码可以利用 CRC 检验辅助最终候选路径的选择。"
+        }
+      ]
+    },
+    {
+      "source": "crc",
+      "target": "paths",
+      "relation": "辅助选择",
+      "description": "CRC 检验为从多条候选路径中选出最终路径提供依据。",
+      "evidence": [
+        {
+          "doc": "03_译码入门",
+          "line": 12,
+          "quote": "CRC 辅助的 SCL 译码可以利用 CRC 检验辅助最终候选路径的选择。"
+        }
+      ]
+    },
+    {
+      "source": "list-size",
+      "target": "paths",
+      "relation": "限定数量",
+      "description": "最多保留 L 条意味着 L 是候选路径数量的上限，实际数量可以更少。",
+      "evidence": [
+        {
+          "doc": "03_译码入门",
+          "line": 9,
+          "quote": "相比 SC 保留一条判决路径，SCL 在译码过程中最多保留 L 条候选路径。"
+        }
+      ]
+    },
+    {
+      "source": "comparison",
+      "target": "list-size",
+      "relation": "列为比较条件",
+      "description": "比较 SCL 译码实验时应列出列表大小。入门笔记没有提供不同列表大小下的性能数据。",
+      "evidence": [
+        {
+          "doc": "03_译码入门",
+          "line": 12,
+          "quote": "CRC 辅助的 SCL 译码可以利用 CRC 检验辅助最终候选路径的选择。本笔记没有给出不同列表大小下的数值性能。"
+        },
+        {
+          "doc": "08_polar_measurement",
+          "line": 13,
+          "quote": "同一张对比表应列出器件、时钟、N、K、SCL 列表大小、LLR 位宽、握手条件、测量阶段与测试向量来源。"
+        }
+      ]
+    },
+    {
+      "source": "comparison",
+      "target": "ber",
+      "relation": "记录",
+      "description": "译码实验按比特记录误码表现时，应明确标注 BER。",
+      "evidence": [
+        {
+          "doc": "03_译码入门",
+          "line": 18,
+          "quote": "记录误码表现时需要区分误比特率 BER 和误帧率 FER。只记录“错误率”会导致指标含义不明确。"
+        }
+      ]
+    },
+    {
+      "source": "comparison",
+      "target": "fer",
+      "relation": "记录",
+      "description": "译码实验按帧记录误码表现时，应明确标注 FER。",
+      "evidence": [
+        {
+          "doc": "03_译码入门",
+          "line": 18,
+          "quote": "记录误码表现时需要区分误比特率 BER 和误帧率 FER。只记录“错误率”会导致指标含义不明确。"
+        }
+      ]
+    },
+    {
+      "source": "ber",
+      "target": "fer",
+      "relation": "区分",
+      "description": "BER 和 FER 分别以比特和帧为统计单位。比较记录时要先确认双方使用的指标一致。",
+      "evidence": [
+        {
+          "doc": "03_译码入门",
+          "line": 18,
+          "quote": "记录误码表现时需要区分误比特率 BER 和误帧率 FER。只记录“错误率”会导致指标含义不明确。"
+        }
+      ]
+    },
+    {
+      "source": "polar",
+      "target": "scl",
+      "relation": "记录列表大小",
+      "description": "比较 Polar 译码器的 FPGA 性能时，要把 SCL 列表大小与 N、K、LLR 位宽等条件一起列出。",
+      "evidence": [
+        {
+          "doc": "08_polar_measurement",
+          "line": 13,
+          "quote": "同一张对比表应列出器件、时钟、N、K、SCL 列表大小、LLR 位宽、握手条件、测量阶段与测试向量来源。"
+        },
+        {
+          "doc": "08_polar_measurement",
+          "line": 1,
+          "quote": "Polar 译码 FPGA 性能测量口径"
+        }
+      ]
+    },
+    {
+      "source": "comparison",
+      "target": "polar",
+      "relation": "核对测量条件",
+      "description": "一般译码实验要核对码长、码率等条件。比较 FPGA 上的 Polar 译码器时，还应记录器件、时钟、握手条件和测量阶段。",
+      "evidence": [
+        {
+          "doc": "03_译码入门",
+          "line": 15,
+          "quote": "比较两组译码实验前，应核对码长、码率、信道模型、信噪比定义及统计停止条件。"
+        },
+        {
+          "doc": "08_polar_measurement",
+          "line": 13,
+          "quote": "同一张对比表应列出器件、时钟、N、K、SCL 列表大小、LLR 位宽、握手条件、测量阶段与测试向量来源。"
+        },
+        {
+          "doc": "08_polar_measurement",
+          "line": 1,
+          "quote": "Polar 译码 FPGA 性能测量口径"
+        }
+      ]
+    },
+    {
+      "source": "polar",
+      "target": "first-latency",
+      "relation": "测量",
+      "description": "观察译码器多久开始输出时，以首个输入握手和首个输出握手为两个端点。",
+      "evidence": [
+        {
+          "doc": "08_polar_measurement",
+          "line": 5,
+          "quote": "逐帧记录从首个输入握手到首个输出握手的首输出延时。"
+        }
+      ]
+    },
+    {
+      "source": "polar",
+      "target": "frame-latency",
+      "relation": "测量",
+      "description": "观察一帧何时完整离开译码器时，延时应量到末个输出握手。",
+      "evidence": [
+        {
+          "doc": "08_polar_measurement",
+          "line": 5,
+          "quote": "逐帧记录从首个输入握手到首个输出握手的首输出延时。若要量化一帧何时完整离开，另记录到末个输出握手的完成延时。"
+        }
+      ]
+    },
+    {
+      "source": "polar",
+      "target": "throughput",
+      "relation": "估算",
+      "description": "评估 Polar 译码器的持续处理能力时，用稳态下相邻完成帧的平均间隔估算信息吞吐量。",
+      "evidence": [
+        {
+          "doc": "08_polar_measurement",
+          "line": 9,
+          "quote": "用稳态相邻完成帧的平均间隔估算持续吞吐。周期单位下，信息吞吐量 = 每帧有效信息位数 × 时钟频率 ÷ 平均帧间隔周期数。"
+        }
+      ]
+    },
+    {
+      "source": "throughput",
+      "target": "formula",
+      "relation": "按公式计算",
+      "description": "每帧有效信息位数乘以时钟频率，再除以稳态平均帧间隔周期数，即得到信息吞吐量。",
+      "evidence": [
+        {
+          "doc": "08_polar_measurement",
+          "line": 9,
+          "quote": "用稳态相邻完成帧的平均间隔估算持续吞吐。周期单位下，信息吞吐量 = 每帧有效信息位数 × 时钟频率 ÷ 平均帧间隔周期数。"
+        }
+      ]
+    },
+    {
+      "source": "formula",
+      "target": "payload",
+      "relation": "使用",
+      "description": "公式中的位数指一帧包含的有效信息位数。代入 K 前要注明是否剔除 CRC。",
+      "evidence": [
+        {
+          "doc": "08_polar_measurement",
+          "line": 9,
+          "quote": "周期单位下，信息吞吐量 = 每帧有效信息位数 × 时钟频率 ÷ 平均帧间隔周期数。写清 K 是否剔除 CRC，避免和 N 或率匹配后的发送长度混用。"
+        }
+      ]
+    },
+    {
+      "source": "formula",
+      "target": "frame-gap",
+      "relation": "除以",
+      "description": "分母取相邻完成帧的平均间隔周期数。教学算例中，稳态每 200 周期完成一帧，分母就取 200。",
+      "evidence": [
+        {
+          "doc": "08_polar_measurement",
+          "line": 9,
+          "quote": "用稳态相邻完成帧的平均间隔估算持续吞吐。周期单位下，信息吞吐量 = 每帧有效信息位数 × 时钟频率 ÷ 平均帧间隔周期数。"
+        },
+        {
+          "doc": "08_polar_measurement",
+          "line": 17,
+          "quote": "若每帧输出 128 个有效信息位、时钟为 100 MHz，稳态每 200 周期完成一帧，则信息吞吐为 64 Mbit/s。这组数字用于说明计算口径。"
+        }
+      ]
+    },
+    {
+      "source": "polar",
+      "target": "handshake",
+      "relation": "据此定端点",
+      "description": "逐帧测量时，用首个输入握手作起点，以首个或末个输出握手作终点。若接口采用 AXI4-Stream，在上升沿核对 TVALID 和 TREADY 是否同时为 1。",
+      "evidence": [
+        {
+          "doc": "08_polar_measurement",
+          "line": 5,
+          "quote": "逐帧记录从首个输入握手到首个输出握手的首输出延时。若要量化一帧何时完整离开，另记录到末个输出握手的完成延时。"
+        },
+        {
+          "doc": "02_axi_stream",
+          "line": 5,
+          "quote": "在时钟上升沿，只有 TVALID 和 TREADY 同时为 1 才传输一拍。"
+        }
+      ]
+    },
+    {
+      "source": "polar",
+      "target": "backpressure",
+      "relation": "注明条件",
+      "description": "报告译码核内部延时时，除起止事件和周期间隔外，还需写明接口背压条件。",
+      "evidence": [
+        {
+          "doc": "08_polar_measurement",
+          "line": 5,
+          "quote": "译码核内部延时也可单独测量，报告需写清起止事件、周期间隔和接口背压条件。"
+        }
+      ]
+    },
+    {
+      "source": "handshake",
+      "target": "valid",
+      "relation": "要求有效",
+      "description": "握手要求发送端已经持有有效负载。发送端可先拉高 TVALID，再等待接收端就绪。",
+      "evidence": [
+        {
+          "doc": "02_axi_stream",
+          "line": 5,
+          "quote": "在时钟上升沿，只有 TVALID 和 TREADY 同时为 1 才传输一拍。TVALID 表示发送端持有有效负载，TREADY 表示接收端当前可以接收。发送端可以先置 TVALID，等待接收端完成握手。"
+        }
+      ]
+    },
+    {
+      "source": "handshake",
+      "target": "ready",
+      "relation": "要求就绪",
+      "description": "接收端通过 TREADY 表示是否就绪。只有在上升沿与 TVALID 一起为 1 时，才能接收这一拍。",
+      "evidence": [
+        {
+          "doc": "02_axi_stream",
+          "line": 5,
+          "quote": "在时钟上升沿，只有 TVALID 和 TREADY 同时为 1 才传输一拍。TVALID 表示发送端持有有效负载，TREADY 表示接收端当前可以接收。"
+        }
+      ]
+    },
+    {
+      "source": "handshake",
+      "target": "last",
+      "relation": "确认帧尾",
+      "description": "当 TLAST 标识数据包末尾时，还要检查该拍是否握手成功，才能把它计为已接收的帧尾。",
+      "evidence": [
+        {
+          "doc": "02_axi_stream",
+          "line": 13,
+          "quote": "TLAST 标识当前有效数据拍在应用定义的数据包末尾。译码器按帧对接时，只有同时握手的 TLAST 才计为已接收的帧尾。"
+        }
+      ]
+    },
+    {
+      "source": "backpressure",
+      "target": "handshake",
+      "relation": "推迟传输",
+      "description": "TVALID 为 1 而 TREADY 为 0 时，当前拍还未被接收。此时要保持负载，等握手成功后再推进计数。",
+      "evidence": [
+        {
+          "doc": "02_axi_stream",
+          "line": 9,
+          "quote": "当 TVALID 为 1 而 TREADY 为 0，发送端保持 TVALID、TDATA 和已启用的 TLAST 等边带信号稳定，直到这一拍被接收。计数器、地址和帧内位置应按真实握手推进。"
+        }
+      ]
+    },
+    {
+      "source": "backpressure",
+      "target": "last",
+      "relation": "保持稳定",
+      "description": "背压期间若启用了 TLAST，发送端须保持它稳定。核对帧尾时要防止把等待期间的同一拍重复计数。",
+      "evidence": [
+        {
+          "doc": "02_axi_stream",
+          "line": 9,
+          "quote": "当 TVALID 为 1 而 TREADY 为 0，发送端保持 TVALID、TDATA 和已启用的 TLAST 等边带信号稳定，直到这一拍被接收。"
+        },
+        {
+          "doc": "02_axi_stream",
+          "line": 13,
+          "quote": "译码器按帧对接时，只有同时握手的 TLAST 才计为已接收的帧尾。用波形核对丢帧时，检查最后一拍在多周期背压期间是否被误重复计数。"
+        }
+      ]
+    },
+    {
+      "source": "ila",
+      "target": "probes",
+      "relation": "选择",
+      "description": "用 ILA 采集信号前，先选最小探针集合，并记录探针所属的时钟域。",
+      "evidence": [
+        {
+          "doc": "07_ila_debug",
+          "line": 5,
+          "quote": "上板调试时，用 ILA 在相关逻辑时钟下采集内部信号。先选最小的探针集合，例如输入和输出的有效、就绪与帧尾信号，配合状态机、帧号、计数器或错误标志。"
+        },
+        {
+          "doc": "07_ila_debug",
+          "line": 13,
+          "quote": "记录探针所属时钟域和触发条件。"
+        }
+      ]
+    },
+    {
+      "source": "probes",
+      "target": "handshake",
+      "relation": "观察",
+      "description": "观察接口握手时，可把输入和输出的有效、就绪信号都加入探针。在 AXI4-Stream 接口上，核对的是 TVALID 与 TREADY。",
+      "evidence": [
+        {
+          "doc": "07_ila_debug",
+          "line": 5,
+          "quote": "上板调试时，用 ILA 在相关逻辑时钟下采集内部信号。先选最小的探针集合，例如输入和输出的有效、就绪与帧尾信号，配合状态机、帧号、计数器或错误标志。"
+        },
+        {
+          "doc": "02_axi_stream",
+          "line": 5,
+          "quote": "在时钟上升沿，只有 TVALID 和 TREADY 同时为 1 才传输一拍。TVALID 表示发送端持有有效负载，TREADY 表示接收端当前可以接收。"
+        }
+      ]
+    },
+    {
+      "source": "probes",
+      "target": "last",
+      "relation": "观察",
+      "description": "核对帧边界时可把帧尾信号加入探针。对按帧对接的 AXI4-Stream 接口，检查 TLAST 所在拍是否真正握手。",
+      "evidence": [
+        {
+          "doc": "07_ila_debug",
+          "line": 5,
+          "quote": "上板调试时，用 ILA 在相关逻辑时钟下采集内部信号。先选最小的探针集合，例如输入和输出的有效、就绪与帧尾信号，配合状态机、帧号、计数器或错误标志。"
+        },
+        {
+          "doc": "02_axi_stream",
+          "line": 13,
+          "quote": "TLAST 标识当前有效数据拍在应用定义的数据包末尾。译码器按帧对接时，只有同时握手的 TLAST 才计为已接收的帧尾。"
+        }
+      ]
+    },
+    {
+      "source": "ila",
+      "target": "trigger",
+      "relation": "配置",
+      "description": "在 Hardware Manager 中配置触发并启动捕获，随后核对波形，保留本次使用的触发条件。",
+      "evidence": [
+        {
+          "doc": "07_ila_debug",
+          "line": 13,
+          "quote": "下发对应实现的编程文件，在 Hardware Manager 配置触发、启动捕获，再核对波形。通信译码可以先检查一帧是否真正进入和离开，再定位帧内某个路径计数或流水阶段是否推进。记录探针所属时钟域和触发条件。"
+        }
+      ]
+    },
+    {
+      "source": "trigger",
+      "target": "backpressure",
+      "relation": "捕获",
+      "description": "要定位输出背压，可在输出有效且下游未就绪时触发，再对照事件前后的波形。",
+      "evidence": [
+        {
+          "doc": "07_ila_debug",
+          "line": 9,
+          "quote": "如果需要看到输出堵塞，触发条件可设为输出有效且下游未就绪。将触发位置放在捕获窗口中间能保留事件前后样本。"
+        }
+      ]
+    },
+    {
+      "source": "ila",
+      "target": "depth",
+      "relation": "受限于",
+      "description": "一次捕获能否同时看到复位、输入进入和输出完成，取决于可配置的采样深度和触发位置。",
+      "evidence": [
+        {
+          "doc": "07_ila_debug",
+          "line": 9,
+          "quote": "将触发位置放在捕获窗口中间能保留事件前后样本。复位、输入进入和输出完成是否都能看到，还取决于可配置的采样深度。"
+        }
+      ]
+    },
+    {
+      "source": "simulation",
+      "target": "rtl",
+      "relation": "验证行为",
+      "description": "测试平台为 RTL 提供输入和复位条件，检查输出与边界情况下的行为。",
+      "evidence": [
+        {
+          "doc": "01_vivado_flow",
+          "line": 5,
+          "quote": "行为仿真用测试平台检查 RTL 在复位、输入、输出和边界条件下的逻辑行为。"
+        }
+      ]
+    },
+    {
+      "source": "simulation",
+      "target": "backpressure",
+      "relation": "覆盖工况",
+      "description": "验证译码器时，用同一批已知输入与参考模型对照，检查背压、首帧、帧尾和复位后的行为。",
+      "evidence": [
+        {
+          "doc": "01_vivado_flow",
+          "line": 5,
+          "quote": "译码器可用同一批已知输入对照参考模型，检查帧尾、首帧、背压与复位后的行为。"
+        }
+      ]
+    },
+    {
+      "source": "simulation",
+      "target": "timing",
+      "relation": "通过后仍需检查",
+      "description": "行为仿真通过后，还需要查看实现后的时序报告，核对建立、保持和未约束路径。",
+      "evidence": [
+        {
+          "doc": "01_vivado_flow",
+          "line": 5,
+          "quote": "行为仿真通过后，仍需检查实现后的时序报告。"
+        },
+        {
+          "doc": "05_timing_summary",
+          "line": 9,
+          "quote": "时序签核要结合布线后的时序报告，核对建立、保持和未约束路径。"
+        }
+      ]
+    },
+    {
+      "source": "synthesis",
+      "target": "rtl",
+      "relation": "转换",
+      "description": "综合以 RTL 为输入，生成目标器件上的逻辑网表。",
+      "evidence": [
+        {
+          "doc": "01_vivado_flow",
+          "line": 9,
+          "quote": "综合把 RTL 转成目标器件上的逻辑网表，并可查看资源初估。"
+        }
+      ]
+    },
+    {
+      "source": "synthesis",
+      "target": "implementation",
+      "relation": "后续阶段",
+      "description": "综合阶段得到逻辑网表和资源初估，后续实现阶段还会进行优化、布局和布线。",
+      "evidence": [
+        {
+          "doc": "01_vivado_flow",
+          "line": 9,
+          "quote": "综合把 RTL 转成目标器件上的逻辑网表，并可查看资源初估。实现阶段完成优化、布局和布线。"
+        }
+      ]
+    },
+    {
+      "source": "implementation",
+      "target": "timing",
+      "relation": "提供布线结果",
+      "description": "布局布线完成后，时序检查可以使用实际布线信息和时序模型。签核时要查看这一阶段的报告。",
+      "evidence": [
+        {
+          "doc": "01_vivado_flow",
+          "line": 9,
+          "quote": "实现阶段完成优化、布局和布线。布局布线结束后，报告会基于实现后的连线与时序模型检查约束。"
+        },
+        {
+          "doc": "05_timing_summary",
+          "line": 9,
+          "quote": "时序签核要结合布线后的时序报告，核对建立、保持和未约束路径。"
+        }
+      ]
+    },
+    {
+      "source": "ila",
+      "target": "implementation",
+      "relation": "核对编程文件",
+      "description": "上板捕获前，应确认编程文件来自要检查的那次实现，再下发文件并配置 ILA 触发。",
+      "evidence": [
+        {
+          "doc": "07_ila_debug",
+          "line": 13,
+          "quote": "下发对应实现的编程文件，在 Hardware Manager 配置触发、启动捕获，再核对波形。"
+        },
+        {
+          "doc": "01_vivado_flow",
+          "line": 13,
+          "quote": "硬件上记录实际时钟、复位与握手信号，并核对编程文件来自哪次实现。"
+        }
+      ]
+    },
+    {
+      "source": "synthesis",
+      "target": "utilization",
+      "relation": "完成后查看",
+      "description": "综合后可查看 report_utilization 获取资源用量。实现阶段还可能改变这些数量。",
+      "evidence": [
+        {
+          "doc": "06_memory_dsp",
+          "line": 13,
+          "quote": "综合后查看 report_utilization，按层级核对 LUT、寄存器、BRAM 和 DSP 数量。实现中的优化可能改变最终资源用量。"
+        },
+        {
+          "doc": "01_vivado_flow",
+          "line": 9,
+          "quote": "综合把 RTL 转成目标器件上的逻辑网表，并可查看资源初估。"
+        }
+      ]
+    },
+    {
+      "source": "implementation",
+      "target": "utilization",
+      "relation": "可能改变用量",
+      "description": "实现阶段的优化可能改变最终资源用量。比较两版译码器时，要选择同一报告阶段。",
+      "evidence": [
+        {
+          "doc": "06_memory_dsp",
+          "line": 13,
+          "quote": "实现中的优化可能改变最终资源用量。对照两版译码器时，用相同器件、同一设计层级和同一报告阶段。"
+        }
+      ]
+    },
+    {
+      "source": "utilization",
+      "target": "bram",
+      "relation": "核对数量",
+      "description": "要确认综合实际用了多少 BRAM，可以在资源报告中按设计层级核对。",
+      "evidence": [
+        {
+          "doc": "06_memory_dsp",
+          "line": 13,
+          "quote": "综合后查看 report_utilization，按层级核对 LUT、寄存器、BRAM 和 DSP 数量。"
+        }
+      ]
+    },
+    {
+      "source": "utilization",
+      "target": "dsp",
+      "relation": "核对数量",
+      "description": "硬件乘加能否映射到 DSP 受多项条件影响，可以在综合后的报告中按层级核对 DSP 数量。",
+      "evidence": [
+        {
+          "doc": "06_memory_dsp",
+          "line": 9,
+          "quote": "硬件乘加或乘累加可以考虑 DSP，资源映射仍由器件特性、位宽与综合结果决定。"
+        },
+        {
+          "doc": "06_memory_dsp",
+          "line": 13,
+          "quote": "综合后查看 report_utilization，按层级核对 LUT、寄存器、BRAM 和 DSP 数量。"
+        }
+      ]
+    },
+    {
+      "source": "bram",
+      "target": "lutram",
+      "relation": "比较读时序",
+      "description": "BRAM 使用同步读。需要异步读的小容量查找表可以考虑 LUTRAM，带异步读的数组也可能映射为组合逻辑。",
+      "evidence": [
+        {
+          "doc": "06_memory_dsp",
+          "line": 5,
+          "quote": "BRAM 使用同步读。带异步读的数组可能映射到 LUTRAM 或组合逻辑，取决于编码方式和目标器件。"
+        },
+        {
+          "doc": "06_memory_dsp",
+          "line": 9,
+          "quote": "小容量且希望异步读出的查找表可以考虑 LUTRAM。"
+        }
+      ]
+    },
+    {
+      "source": "cache",
+      "target": "bram",
+      "relation": "可优先评估",
+      "description": "深度较大的路径缓存可以优先评估 BRAM。由于采用同步读，调度时要预留读取延迟。",
+      "evidence": [
+        {
+          "doc": "06_memory_dsp",
+          "line": 9,
+          "quote": "较深的 LLR 或路径缓存可优先评估 BRAM，并把读取延迟算进调度。"
+        },
+        {
+          "doc": "06_memory_dsp",
+          "line": 5,
+          "quote": "BRAM 使用同步读。"
+        }
+      ]
+    },
+    {
+      "source": "rtl",
+      "target": "bram",
+      "relation": "影响推断",
+      "description": "若希望 Vivado 将缓存推断为 BRAM，应检查 RTL 的读时序、端口形态和复位写法。",
+      "evidence": [
+        {
+          "doc": "06_memory_dsp",
+          "line": 5,
+          "quote": "希望 Vivado 把缓存推断为 BRAM 时，先检查 RTL 的读时序、端口形态和复位写法。BRAM 使用同步读。"
+        }
+      ]
+    },
+    {
+      "source": "timing",
+      "target": "wns",
+      "relation": "检查建立裕量",
+      "description": "先看 WNS 是否为负。即使最差裕量合格，仍需检查实际设计是否都被约束覆盖。",
+      "evidence": [
+        {
+          "doc": "05_timing_summary",
+          "line": 5,
+          "quote": "WNS 是最差的建立时序裕量。若 WNS 为负，说明至少有一条被分析的建立路径未达要求。"
+        },
+        {
+          "doc": "05_timing_summary",
+          "line": 9,
+          "quote": "最差裕量显示合格时，仍要检查时钟约束与异常路径是否覆盖了实际设计。"
+        }
+      ]
+    },
+    {
+      "source": "timing",
+      "target": "tns",
+      "relation": "评估违例程度",
+      "description": "查看 TNS，可以了解各违例端点最差负裕量汇总后的整体情况。",
+      "evidence": [
+        {
+          "doc": "05_timing_summary",
+          "line": 5,
+          "quote": "TNS 汇总违例端点的最差负裕量，可衡量整体违例程度。"
+        }
+      ]
+    },
+    {
+      "source": "wns",
+      "target": "tns",
+      "relation": "互补",
+      "description": "WNS 指出最差的建立裕量，TNS 汇总违例端点的最差负裕量。前者看最差情况，后者看整体程度。",
+      "evidence": [
+        {
+          "doc": "05_timing_summary",
+          "line": 5,
+          "quote": "WNS 是最差的建立时序裕量。若 WNS 为负，说明至少有一条被分析的建立路径未达要求。TNS 汇总违例端点的最差负裕量，可衡量整体违例程度。"
+        }
+      ]
+    },
+    {
+      "source": "timing",
+      "target": "hold",
+      "relation": "核对",
+      "description": "签核时要单独检查保持时序，对应的指标是 WHS 和 THS。",
+      "evidence": [
+        {
+          "doc": "05_timing_summary",
+          "line": 9,
+          "quote": "时序签核要结合布线后的时序报告，核对建立、保持和未约束路径。"
+        },
+        {
+          "doc": "05_timing_summary",
+          "line": 5,
+          "quote": "保持时序另看 WHS 和 THS。"
+        }
+      ]
+    },
+    {
+      "source": "wns",
+      "target": "critical",
+      "relation": "负值提示",
+      "description": "WNS 为负说明至少有一条建立路径违例。定位时可从路径端点、时钟、逻辑级数与连线延迟入手。",
+      "evidence": [
+        {
+          "doc": "05_timing_summary",
+          "line": 5,
+          "quote": "若 WNS 为负，说明至少有一条被分析的建立路径未达要求。"
+        },
+        {
+          "doc": "05_timing_summary",
+          "line": 13,
+          "quote": "记录起点、终点、源和目标时钟、逻辑级数与连线延迟占比。逻辑级数高时排查长组合路径，布线延迟高时关注扇出或布局。"
+        }
+      ]
+    },
+    {
+      "source": "timing",
+      "target": "constraints",
+      "relation": "核对覆盖",
+      "description": "签核时要确认时钟约束和异常路径覆盖了实际设计。发现异常时钟交互时，需回查约束及跨域传输结构。",
+      "evidence": [
+        {
+          "doc": "05_timing_summary",
+          "line": 9,
+          "quote": "最差裕量显示合格时，仍要检查时钟约束与异常路径是否覆盖了实际设计。对异常的时钟交互，回查其约束和跨域传输结构。"
+        }
+      ]
+    },
+    {
+      "source": "constraints",
+      "target": "primary",
+      "relation": "描述",
+      "description": "XDC 使用 create_clock 描述外部主时钟的周期和波形。",
+      "evidence": [
+        {
+          "doc": "04_xdc_clocks",
+          "line": 5,
+          "quote": "XDC 中用 create_clock 描述外部主时钟的周期和波形。板上输入时钟一般约束在相应端口。"
+        }
+      ]
+    },
+    {
+      "source": "constraints",
+      "target": "generated",
+      "relation": "按需补充",
+      "description": "先检查工具已推导出的时钟。需要补充生成时钟约束时，用 create_generated_clock 指定与上游主时钟的关系。",
+      "evidence": [
+        {
+          "doc": "04_xdc_clocks",
+          "line": 9,
+          "quote": "需要手动描述分频、倍频或移相时，用 create_generated_clock 表达生成时钟与上游主时钟的关系。用明确的引脚或端口指定上游来源。MMCM 等专用资源有时会由工具推导生成时钟，先查询已有时钟，再补缺失约束。"
+        }
+      ]
+    },
+    {
+      "source": "generated",
+      "target": "primary",
+      "relation": "指定来源",
+      "description": "描述分频、倍频或移相关系时，要用明确的引脚或端口指定上游主时钟来源。",
+      "evidence": [
+        {
+          "doc": "04_xdc_clocks",
+          "line": 9,
+          "quote": "需要手动描述分频、倍频或移相时，用 create_generated_clock 表达生成时钟与上游主时钟的关系。用明确的引脚或端口指定上游来源。"
+        }
+      ]
+    },
+    {
+      "source": "constraints",
+      "target": "clock-report",
+      "relation": "借助报告核对",
+      "description": "核对时钟约束时，可借助 report_clocks 和时钟交互报告发现缺失或不合理的时钟关系。",
+      "evidence": [
+        {
+          "doc": "04_xdc_clocks",
+          "line": 13,
+          "quote": "编制约束时，先核对时钟来源、频率、分频关系和跨域边界。查看 report_clocks 与时钟交互报告也能帮助发现缺失或不合理的关系。"
+        }
+      ]
+    },
+    {
+      "source": "constraints",
+      "target": "cdc",
+      "relation": "核对跨域结构",
+      "description": "决定是否切断某组跨域时序前，要先确认实际时钟关系和 CDC 结构。",
+      "evidence": [
+        {
+          "doc": "04_xdc_clocks",
+          "line": 13,
+          "quote": "判断是否应该切断某组跨域时序之前，先确认真实时钟关系和 CDC 结构。"
+        }
+      ]
+    },
+    {
+      "source": "cdc",
+      "target": "sync",
+      "relation": "同步慢变电平",
+      "description": "单比特电平变化较慢时，可在目标域用同步寄存器链降低亚稳态传播概率。",
+      "evidence": [
+        {
+          "doc": "03_cdc_fifo",
+          "line": 5,
+          "quote": "跨时钟域的单比特慢变化电平可以使用目标时钟域的同步寄存器链降低亚稳态传播概率。"
+        }
+      ]
+    },
+    {
+      "source": "cdc",
+      "target": "pulse",
+      "relation": "传递脉冲",
+      "description": "跨域传递短脉冲可能发生漏采，需要专门的脉冲同步或请求应答机制，并核对允许的事件间隔。",
+      "evidence": [
+        {
+          "doc": "03_cdc_fifo",
+          "line": 5,
+          "quote": "源端脉冲若短于目标域的采样机会，可能被漏采。脉冲事件用专门的脉冲同步或请求应答机制，并检查允许的事件间隔。"
+        }
+      ]
+    },
+    {
+      "source": "cdc",
+      "target": "fifo",
+      "relation": "传输持续数据流",
+      "description": "持续跨域数据流宜使用读写时钟独立的异步 FIFO。对相关多位数据逐位同步，可能拼出从未发送过的值。",
+      "evidence": [
+        {
+          "doc": "03_cdc_fifo",
+          "line": 9,
+          "quote": "持续跨域数据流宜使用异步 FIFO，用独立写入与读取时钟传输数据。逐位同步相关数据可能得到不属于任何一次发送的组合值。"
+        }
+      ]
+    },
+    {
+      "source": "fifo",
+      "target": "fifo-flags",
+      "relation": "分域检查",
+      "description": "写域检查满标志，读域检查空标志。仿真应覆盖满、空、两域速率不等和复位释放等情况。",
+      "evidence": [
+        {
+          "doc": "03_cdc_fifo",
+          "line": 13,
+          "quote": "写域检查满标志，读域检查空标志，按所选 IP 的时钟域和复位要求使用控制信号。仿真至少覆盖两域时钟速率不等、满、空、连续写读和复位释放。"
+        },
+        {
+          "doc": "03_cdc_fifo",
+          "line": 11,
+          "quote": "FIFO 和复位验收"
+        }
+      ]
+    },
+    {
+      "source": "simulation",
+      "target": "testbench",
+      "relation": "使用",
+      "description": "行为仿真借助测试平台检查 RTL 逻辑行为。",
+      "evidence": [
+        {
+          "doc": "01_vivado_flow",
+          "line": 5,
+          "quote": "行为仿真用测试平台检查 RTL 在复位、输入、输出和边界条件下的逻辑行为。"
+        }
+      ]
+    },
+    {
+      "source": "mmcm",
+      "target": "generated",
+      "relation": "可供推导",
+      "description": "工具有时能从 MMCM 推导生成时钟。确认已有时钟后再补缺失的约束。",
+      "evidence": [
+        {
+          "doc": "04_xdc_clocks",
+          "line": 9,
+          "quote": "MMCM 等专用资源有时会由工具推导生成时钟，先查询已有时钟，再补缺失约束。"
+        }
+      ]
+    },
+    {
+      "source": "bram",
+      "target": "sync-read",
+      "relation": "使用",
+      "description": "BRAM 采用同步读方式，使用路径缓存时需考虑读取延迟。",
+      "evidence": [
+        {
+          "doc": "06_memory_dsp",
+          "line": 5,
+          "quote": "BRAM 使用同步读。"
+        },
+        {
+          "doc": "06_memory_dsp",
+          "line": 9,
+          "quote": "较深的 LLR 或路径缓存可优先评估 BRAM，并把读取延迟算进调度。"
+        }
+      ]
+    },
+    {
+      "source": "async-read",
+      "target": "lutram",
+      "relation": "可能映射到",
+      "description": "采用异步读的数组可能映射到 LUTRAM，也可能映射到组合逻辑。",
+      "evidence": [
+        {
+          "doc": "06_memory_dsp",
+          "line": 5,
+          "quote": "带异步读的数组可能映射到 LUTRAM 或组合逻辑，取决于编码方式和目标器件。"
+        }
+      ]
+    },
+    {
+      "source": "trigger",
+      "target": "capture-window",
+      "relation": "安排触发位置",
+      "description": "将触发位置放在捕获窗口中间，可以保留触发前后的样本。",
+      "evidence": [
+        {
+          "doc": "07_ila_debug",
+          "line": 9,
+          "quote": "将触发位置放在捕获窗口中间能保留事件前后样本"
+        }
+      ]
+    },
+    {
+      "source": "hardware-manager",
+      "target": "trigger",
+      "relation": "配置",
+      "description": "在 Hardware Manager 中配置触发并启动捕获。",
+      "evidence": [
+        {
+          "doc": "07_ila_debug",
+          "line": 13,
+          "quote": "在 Hardware Manager 配置触发、启动捕获，再核对波形"
+        }
+      ]
+    },
+    {
+      "source": "formula",
+      "target": "clock-frequency",
+      "relation": "乘以",
+      "description": "用每帧有效信息位数乘以时钟频率，再除以平均帧间隔周期数。",
+      "evidence": [
+        {
+          "doc": "08_polar_measurement",
+          "line": 9,
+          "quote": "信息吞吐量 = 每帧有效信息位数 × 时钟频率 ÷ 平均帧间隔周期数。"
+        }
+      ]
+    }
+  ]
+}

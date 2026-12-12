@@ -612,7 +612,7 @@ input[type="range"] { display: block; width: 100%; margin: 6px 0 0; accent-color
   .panel { padding: 15px; }
 }
 
-@media (max-width: 490px) {
+@media (max-width: 580px) {
   .topbar__inner { flex-direction: column; align-items: flex-start; gap: 6px; padding-block: 10px; }
   .topbar__links { justify-content: space-between; width: 100%; }
 }
@@ -621,8 +621,8 @@ input[type="range"] { display: block; width: 100%; margin: 6px 0 0; accent-color
   .topbar__inner { min-height: 57px; }
   .brand { font-size: 19px; gap: 7px; }
   .brand__mark { width: 29px; height: 29px; }
-  .topbar__links { gap: 10px; }
-  .topbar__links .assistant-entry { padding-inline: 10px; }
+  .topbar__links { gap: 4px; font-size: 12px; }
+  .topbar__links .assistant-entry { padding-inline: 6px; }
   .hero__graphic { opacity: .37; right: -12%; }
   .ask__row { flex-direction: column; }
   .empty-state { min-height: 78px; }

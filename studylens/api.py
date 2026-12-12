@@ -193,8 +193,10 @@ def create_app(settings: Settings | None = None, services=None, *, web_dir: Path
             return serve
 
         app.add_api_route("/", site_file("index.html"), include_in_schema=False)
-        if all((web_dir / path).is_file() for path in ("checkup.html", "checkup.json")):
-            web_files += ("checkup.html", "checkup.json")
+        for page in ("checkup", "graph"):
+            files = (f"{page}.html", f"{page}.json")
+            if all((web_dir / path).is_file() for path in files):
+                web_files += files
         for filename in web_files:
             app.add_api_route(f"/{filename}", site_file(filename), include_in_schema=False)
         app.mount("/assets", StaticFiles(directory=web_dir / "assets"), name="web-assets")

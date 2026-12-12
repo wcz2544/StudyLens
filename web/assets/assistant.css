@@ -721,7 +721,7 @@ button:disabled {
   }
 }
 
-@media(max-width:510px) {
+@media(max-width:640px) {
   .top .shell {
     flex-direction: column;
     align-items: flex-start;
@@ -734,9 +734,14 @@ button:disabled {
     gap: 0;
   }
 }
-@media(max-width:390px) {
+@media(max-width:430px) {
   .entrances {
     font-size: 13px;
+  }
+  .entrances a,.entrances .assistant-entry {
+    padding-inline: 3px;
+    font-size: inherit;
+    white-space: nowrap;
   }
   .brand {
     font-size: 18px;

@@ -611,6 +611,9 @@ byId("run-eval").addEventListener("click", renderEval);
 
 drawSignal();
 window.addEventListener("resize", drawSignal);
+// 图谱仅预填问题，发起检索和确认模型调用仍由读者操作。
+const graphQuestion = new URLSearchParams(location.hash.slice(1)).get("question");
+if (graphQuestion) byId("query").value = graphQuestion.slice(0, byId("query").maxLength);
 renderWorkspace(null);
 detectService();
 requestJson("./assistant-cases.json")

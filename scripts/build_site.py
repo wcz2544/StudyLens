@@ -20,6 +20,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from scripts.checkup import attach_model_run, build_report, write_json
+from scripts.knowledge_graph import graph_payload
 
 WEB = ROOT / "web"
 SAMPLE_NOTES = ROOT / "data" / "sample_notes"
@@ -35,6 +36,8 @@ REQUIRED = (
     "assets/app.js", "assets/core.js", "assets/model.js", "assets/styles.css",
     "assets/assistant.js", "assets/assistant.css",
     "checkup.html", "checkup.json", "assets/checkup.js", "assets/checkup.css", "assets/source.js",
+    "graph.html", "graph.json", "assets/graph.js", "assets/graph-core.js", "assets/graph.css",
+    "assets/graph-view.js", "assets/vendor/cytoscape-3.35.1.min.js",
 )
 
 # 前三条直接展示，选用内置笔记中有出处的日常问题。
@@ -131,6 +134,8 @@ def _assistant_payload() -> dict:
 def build(output: Path) -> int:
     _check_target(output)
     assistant_payload = _assistant_payload()
+    # 先核对公开图谱的文档版本与所有引文，失败时保留上次构建的可用站点。
+    graph = graph_payload()
     # 构建只复跑离线检索。真实模型结果来自固定的公开记录，网页与 CI 都不调用模型。
     checkup = build_report()
     attach_model_run(checkup)
@@ -140,6 +145,7 @@ def build(output: Path) -> int:
         shutil.rmtree(output)
     shutil.copytree(WEB, output)
     write_json(output / "checkup.json", checkup)
+    write_json(output / "graph.json", graph)
 
     payload = _corpora_payload()
     (output / "samples.json").write_text(
@@ -157,7 +163,8 @@ def build(output: Path) -> int:
 
     count = sum(1 for path in output.rglob("*") if path.is_file())
     summary = "、".join(f"{item['label']} {len(item['files'])} 份" for item in payload["corpora"])
-    print(f"已生成 {output}：{count} 个文件；{summary}、FPGA 工程笔记 {len(assistant_payload['fpga']['documents'])} 份。")
+    print(f"已生成 {output}：{count} 个文件；{summary}、FPGA 工程笔记 {len(assistant_payload['fpga']['documents'])} 份，"
+          f"图谱含 {len(graph['nodes'])} 个节点、{len(graph['edges'])} 条关系。")
     return count
 
 

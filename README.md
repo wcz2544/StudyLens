@@ -1,8 +1,14 @@
 # StudyLens
 
-StudyLens 帮你从笔记中找到证据、核对模型回答，并判断一次检索改动对哪些问题有帮助。**查笔记**支持临时查询 TXT 和 Markdown。**通信实验助手**提供通信资料库和实验问答。**问答体检台**可以逐题对比两种检索策略。
+StudyLens 帮你从笔记中找到证据、梳理知识关系、核对模型回答。**查笔记**支持临时查询 TXT 和 Markdown。**通信实验助手**提供通信资料库和实验问答。**AI 知识图谱**把概念、关系和原文连在一起。**问答体检台**可以逐题对比两种检索策略。
 
-[查看一次真实的版本对比](https://wcz2544.github.io/StudyLens/checkup.html) · [查笔记](https://wcz2544.github.io/StudyLens/) · [通信实验助手](https://wcz2544.github.io/StudyLens/assistant.html) · [部署与运维](docs/部署与运维.md)
+[查笔记](https://wcz2544.github.io/StudyLens/) · [通信实验助手](https://wcz2544.github.io/StudyLens/assistant.html) · [AI 知识图谱](https://wcz2544.github.io/StudyLens/graph.html) · [问答体检台](https://wcz2544.github.io/StudyLens/checkup.html) · [部署与运维](docs/部署与运维.md)
+
+## 从 SCL 译码开始看图谱
+
+打开 [SCL 译码](https://wcz2544.github.io/StudyLens/graph.html#scl)，点它和 SC 之间的“对比”，再点“查看原文”。第 9 行会高亮两种算法各自保留多少条路径。想知道怎么测完整帧的延时，可以从 [Polar 译码](https://wcz2544.github.io/StudyLens/graph.html#polar) 沿着连线找到“完成延时”和“AXI4-Stream 握手”。
+
+V2.0 公开图谱覆盖 9 篇笔记、54 个知识点和 67 条关系。支持按文档与类型筛选、搜索别名、拖动、缩放、全屏和导出。浏览时无需密钥。个人资料生成和图谱增强检索留待后续版本。[图谱数据与抽取说明](docs/知识图谱.md)
 
 ## 用一分钟体验问答体检台
 

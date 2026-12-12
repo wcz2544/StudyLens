@@ -9,11 +9,12 @@ export function el(tag, classes = "", content = null) {
   return node;
 }
 
-// 两个入口按同一份原文行号定位，仅对公开 FPGA 笔记启用外部参考链接。
+// 各入口按同一份原文行号定位，仅对公开 FPGA 笔记启用外部参考链接。
 export function openDocument(doc, chunk) {
   const dialog = byId("document-dialog");
   byId("document-title").textContent = doc.name;
-  const location = chunk ? " · 定位到第 " + chunk.startLine + "–" + chunk.endLine + " 行" : "";
+  const location = chunk ? " · 定位到第 " + chunk.startLine +
+    (chunk.startLine === chunk.endLine ? "" : "–" + chunk.endLine) + " 行" : "";
   byId("document-meta").textContent = doc.path + location;
   const lines = splitLinesKeepEnds(doc.text);
   const list = byId("document-lines");
@@ -32,6 +33,10 @@ export function openDocument(doc, chunk) {
       link.target = "_blank";
       link.rel = "noopener noreferrer";
       contents.append("- ", link);
+    } else if (focused && chunk.quote && line.includes(chunk.quote)) {
+      // 精确引句保留上下文，按文本节点写入，避免把笔记内容解释成 HTML。
+      const start = line.indexOf(chunk.quote);
+      contents.append(line.slice(0, start), el("mark", "", chunk.quote), line.slice(start + chunk.quote.length));
     } else {
       contents.textContent = line;
     }
