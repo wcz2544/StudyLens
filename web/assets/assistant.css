@@ -721,6 +721,19 @@ button:disabled {
   }
 }
 
+@media(max-width:510px) {
+  .top .shell {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    padding-block: 10px;
+  }
+  .entrances {
+    width: 100%;
+    justify-content: space-between;
+    gap: 0;
+  }
+}
 @media(max-width:390px) {
   .entrances {
     font-size: 13px;

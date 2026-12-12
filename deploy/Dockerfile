@@ -15,7 +15,8 @@ COPY data/open_corpus/notes ./data/open_corpus/notes
 COPY data/public_notes ./data/public_notes
 COPY data/fpga_notes ./data/fpga_notes
 COPY evaluation/citation_cases.jsonl evaluation/fpga_cases.jsonl ./evaluation/
-COPY scripts/build_site.py ./scripts/build_site.py
+COPY evaluation/checkup/model_run.json ./evaluation/checkup/model_run.json
+COPY scripts/build_site.py scripts/checkup.py ./scripts/
 COPY web ./web
 RUN python -B scripts/build_site.py
 COPY .streamlit ./.streamlit

@@ -1,4 +1,5 @@
-import {loadDocuments, Retriever, splitLinesKeepEnds} from "./core.js";
+import {loadDocuments, Retriever} from "./core.js";
+import {el, openDocument} from "./source.js";
 
 const byId = (id) => document.getElementById(id);
 const docs = new Map();
@@ -12,13 +13,6 @@ let pendingModelQuery = null;
 const visibleScopes = ["communication", "fpga", "polar"];
 const threshold = 0.08;
 const actionNames = {answer: "给出带来源的回答", clarify: "先澄清问题", refuse: "说明证据不足"};
-
-function el(tag, classes = "", content = null) {
-  const node = document.createElement(tag);
-  if (classes) node.className = classes;
-  if (content !== null) node.textContent = content;
-  return node;
-}
 
 function button(label, classes, handler) {
   const node = el("button", classes, label);
@@ -67,39 +61,6 @@ function search(question, scopeId, limit) {
     const ordinal = Number(hit.chunk.id.split('-')[0].slice(1));
     return {...hit, doc: scopeDocs[ordinal - 1]};
   });
-}
-
-function openDocument(doc, chunk) {
-  const dialog = byId("document-dialog");
-  byId("document-title").textContent = doc.name;
-  const location = chunk ? " · 定位到第 " + chunk.startLine + "–" + chunk.endLine + " 行" : "";
-  byId("document-meta").textContent = doc.path + location;
-  const lines = splitLinesKeepEnds(doc.text);
-  const list = byId("document-lines");
-  list.replaceChildren(...lines.map((text, index) => {
-    const number = index + 1;
-    const focused = chunk && number >= chunk.startLine && number <= chunk.endLine;
-    const node = el("li", focused ? "line focused" : "line");
-    const lineNumber = el("span", "ln", number);
-    lineNumber.setAttribute("aria-hidden", "true");
-    const line = text.replace(/\n$/, "");
-    const contents = el("span");
-    const reference = /^- \[([^\]]+)\]\((https:\/\/[^\s)]+)\)$/.exec(line);
-    if (reference && doc.origin === "FPGA 工程笔记") {
-      const link = el("a", "", reference[1]);
-      link.href = reference[2];
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
-      contents.append("- ", link);
-    } else {
-      contents.textContent = line;
-    }
-    node.append(lineNumber, contents);
-    return node;
-  }));
-  dialog.showModal();
-  dialog.scrollTop = 0;
-  if (chunk) list.querySelector(".focused")?.scrollIntoView({block: "center"});
 }
 
 function empty(message) {
@@ -633,7 +594,6 @@ function onSubmit(form, render) {
 document.querySelectorAll("[data-panel]").forEach((node) => {
   node.addEventListener("click", () => openPanel(node.dataset.panel));
 });
-byId("document-close").addEventListener("click", () => byId("document-dialog").close());
 onSubmit("connection-form", connect);
 onSubmit("ask-form", startQuestion);
 byId("model-cancel").addEventListener("click", () => byId("model-dialog").close());

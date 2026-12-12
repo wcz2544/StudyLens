@@ -30,6 +30,29 @@ jobs:
         run: python -m pip install -r requirements.txt
       - name: Check installed dependency consistency
         run: python -m pip check
+      # 先发布逐题差异，后续回归测试即使失败也能在摘要中定位变化。
+      - name: Check out previous retrieval code
+        if: matrix.python-version == '3.11' && (github.event_name == 'pull_request' || (github.event_name == 'push' && github.event.before != '0000000000000000000000000000000000000000'))
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha || github.event.before }}
+          path: .checkup-base
+          persist-credentials: false
+      - name: Compare retrieval on the same documents and questions
+        if: matrix.python-version == '3.11'
+        run: |
+          python -B scripts/checkup.py --output evaluation/ci_checkup_strategies.json --summary "$GITHUB_STEP_SUMMARY"
+          if [ -d .checkup-base ]; then
+            python -B scripts/checkup.py --base-root .checkup-base --output evaluation/ci_checkup_commits.json --summary "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: matrix.python-version == '3.11'
+        with:
+          name: studylens-checkup
+          path: evaluation/ci_checkup_*.json
+          if-no-files-found: error
+      - name: Check evidence scoring and archived answers
+        run: python -B -m unittest discover -s tests -p "test_checkup.py" -v
       - name: Core, page and security regression tests (no paid API)
         run: |
           python -B -m unittest discover -s tests -p "test_core.py" -v

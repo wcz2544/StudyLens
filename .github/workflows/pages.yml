@@ -10,6 +10,9 @@ on:
     paths:
       - "web/**"
       - "scripts/**"
+      - "studylens/documents.py"
+      - "studylens/retrieval.py"
+      - "studylens/checkup_search.py"
       - "data/**"
       - "evaluation/**"
       - "tests/static/**"
@@ -19,6 +22,9 @@ on:
     paths:
       - "web/**"
       - "scripts/**"
+      - "studylens/documents.py"
+      - "studylens/retrieval.py"
+      - "studylens/checkup_search.py"
       - "data/**"
       - "evaluation/**"
       - "tests/static/**"

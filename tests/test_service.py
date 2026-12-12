@@ -42,6 +42,11 @@ class ServiceTests(unittest.TestCase):
             self.assertTrue(client.get("/health").json()["assistant"])
             self.assertIn('href="assistant.html"', client.get("/").text)
             self.assertIn('id="ask-form"', client.get("/assistant.html").text)
+            self.assertIn('href="checkup.html"', client.get("/").text)
+            self.assertIn('id="matrix"', client.get("/checkup.html").text)
+            report = client.get("/checkup.json").json()
+            self.assertEqual(len(report["views"]["body"]["rows"]), 13)
+            self.assertEqual(client.get("/evaluation/checkup/model_run.json").status_code, 404)
             self.assertEqual(client.get("/assets/assistant.js").status_code, 200)
             self.assertEqual(client.get("/.env").status_code, 404)
             reply = client.post("/v1/query", headers=self.reader, json={

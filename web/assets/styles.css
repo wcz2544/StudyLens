@@ -612,6 +612,11 @@ input[type="range"] { display: block; width: 100%; margin: 6px 0 0; accent-color
   .panel { padding: 15px; }
 }
 
+@media (max-width: 490px) {
+  .topbar__inner { flex-direction: column; align-items: flex-start; gap: 6px; padding-block: 10px; }
+  .topbar__links { justify-content: space-between; width: 100%; }
+}
+
 @media (max-width: 420px) {
   .topbar__inner { min-height: 57px; }
   .brand { font-size: 19px; gap: 7px; }

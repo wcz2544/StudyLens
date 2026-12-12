@@ -1,0 +1,46 @@
+import {splitLinesKeepEnds} from "./core.js";
+
+const byId = (id) => document.getElementById(id);
+
+export function el(tag, classes = "", content = null) {
+  const node = document.createElement(tag);
+  if (classes) node.className = classes;
+  if (content !== null) node.textContent = content;
+  return node;
+}
+
+// 两个入口按同一份原文行号定位，仅对公开 FPGA 笔记启用外部参考链接。
+export function openDocument(doc, chunk) {
+  const dialog = byId("document-dialog");
+  byId("document-title").textContent = doc.name;
+  const location = chunk ? " · 定位到第 " + chunk.startLine + "–" + chunk.endLine + " 行" : "";
+  byId("document-meta").textContent = doc.path + location;
+  const lines = splitLinesKeepEnds(doc.text);
+  const list = byId("document-lines");
+  list.replaceChildren(...lines.map((text, index) => {
+    const number = index + 1;
+    const focused = chunk && number >= chunk.startLine && number <= chunk.endLine;
+    const node = el("li", focused ? "line focused" : "line");
+    const lineNumber = el("span", "ln", number);
+    lineNumber.setAttribute("aria-hidden", "true");
+    const line = text.replace(/\n$/, "");
+    const contents = el("span");
+    const reference = /^- \[([^\]]+)\]\((https:\/\/[^\s)]+)\)$/.exec(line);
+    if (reference && doc.origin === "FPGA 工程笔记") {
+      const link = el("a", "", reference[1]);
+      link.href = reference[2];
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      contents.append("- ", link);
+    } else {
+      contents.textContent = line;
+    }
+    node.append(lineNumber, contents);
+    return node;
+  }));
+  dialog.showModal();
+  dialog.scrollTop = 0;
+  if (chunk) list.querySelector(".focused")?.scrollIntoView({block: "center"});
+}
+
+byId("document-close").addEventListener("click", () => byId("document-dialog").close());

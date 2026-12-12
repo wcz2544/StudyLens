@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" content="#f5f7fb">
+  <title>问答体检台 · StudyLens</title>
+  <link rel="stylesheet" href="assets/assistant.css">
+  <link rel="stylesheet" href="assets/checkup.css">
+</head>
+<body>
+  <header class="top"><div class="shell">
+    <a class="brand" href="./"><span class="mark" aria-hidden="true">SL</span>StudyLens</a>
+    <nav class="entrances" aria-label="主入口">
+      <a href="./">查笔记</a>
+      <a href="assistant.html">通信实验助手</a>
+      <a class="assistant-entry" href="checkup.html" aria-current="page">问答体检台</a>
+    </nav>
+  </div></header>
+  <main class="shell">
+    <div class="titlebar">
+      <div>
+        <h1>问答体检台</h1>
+        <p class="muted" id="subtitle" role="status">正在读取评测报告…</p>
+        <noscript>请启用 JavaScript 查看逐题对比。</noscript>
+      </div>
+      <div class="actions">
+        <button class="subtle" type="button" id="method">评测说明</button>
+        <button class="primary" type="button" id="download" disabled><span aria-hidden="true">↓</span> 导出报告</button>
+      </div>
+    </div>
+    <div id="dashboard" hidden>
+      <section class="surface overview" aria-labelledby="overview-title">
+        <div class="bar">
+          <h2 id="overview-title">证据找全的题数</h2>
+          <div id="views" role="group" aria-label="参与检索的段落">
+            <button type="button" data-view="body" aria-pressed="true">仅正文</button>
+            <button type="button" data-view="raw" aria-pressed="false">全部段落</button>
+          </div>
+        </div>
+        <div id="matrix"></div>
+        <div class="bar caption">
+          <p id="finding" aria-live="polite"></p>
+          <div class="legend"><span>全部命中</span><span>部分命中</span><span>未命中</span></div>
+        </div>
+      </section>
+      <nav id="filters" aria-label="按评测结果筛选"></nav>
+      <div id="review-summary" role="status" hidden></div>
+      <div class="workspace-grid" id="workspace">
+        <aside class="surface questions" aria-label="题目列表">
+          <div class="bar"><h2>评测题目</h2><span id="position"></span></div>
+          <div id="question-list"></div>
+          <select id="mobile-list" aria-label="选择题目"></select>
+        </aside>
+        <article class="surface detail" id="detail" aria-labelledby="question" aria-live="polite"></article>
+      </div>
+      <section class="surface no-results" id="empty" hidden>
+        <h2 id="empty-title"></h2>
+        <button type="button" id="reset-filter" class="secondary">查看全部题目</button>
+      </section>
+    </div>
+    <footer><span id="version">StudyLens</span><a href="https://github.com/wcz2544/StudyLens">GitHub 项目仓库 ↗</a></footer>
+  </main>
+  <dialog id="method-dialog" aria-labelledby="method-title">
+    <header class="dialog-head"><div class="row"><h2 id="method-title">评测说明</h2><button type="button" class="subtle compact" id="method-close" autofocus>关闭</button></div></header>
+    <section>
+      <h3>这次改了什么</h3>
+      <p>A 把整道题查一次。B 按问号或分号拆开复合问题，轮流选取各子问的结果，重复段落只留一份。两边使用相同的原文、字符 TF-IDF 索引规则和最终段落数上限。分问检索会多查几次。</p>
+      <h3>为什么切换段落范围会改变结果</h3>
+      <p>“仅正文”在建索引前排除纯标题和“原始资料”参考链接章节。“全部段落”保留它们。标题也可能排在正文之前，占用一个返回名额。两组分别计分。</p>
+      <h3>怎样判定改善</h3>
+      <p>只有同时匹配指定文件和标注原句才算命中。B 命中条数比 A 多记为改善，少记为退步。条数相等时计为持平，若换了证据会单独标出。找全要求一题的所有标注都命中。</p>
+      <p>C 系列使用各题自带的独立资料，更新题先替换旧通知。F 系列共用八份 FPGA 笔记。需要澄清或证据不足的题只观察检索行为，单独核对最终回答。</p>
+      <h3>模型和人工复核</h3>
+      <p>“模型实测”显示 B 策略的历史问答和耗时。资料不足时显示应用返回的统一提示。人工判断由你在本浏览器填写，导出 JSON 会包含本次复核。页面浏览和切换范围均使用已生成的报告。</p>
+    </section>
+  </dialog>
+  <dialog id="document-dialog" aria-labelledby="document-title">
+    <header class="dialog-head"><div class="row"><h2 id="document-title"></h2><button id="document-close" class="subtle compact" type="button" autofocus>关闭</button></div><p id="document-meta" class="meta"></p></header>
+    <ol id="document-lines" class="lines" aria-label="原文"></ol>
+  </dialog>
+  <script type="module" src="assets/checkup.js"></script>
+</body>
+</html>

@@ -1,0 +1,60 @@
+{
+  "run_id": "d7570f9d57c84b58a6fb99d8c38d28ff",
+  "recorded_at": "2026-12-11T15:19:12+00:00",
+  "model": "deepseek-flash",
+  "strategy": "parts",
+  "records": [
+    {
+      "id": "C01",
+      "input_id": "003150c329d1124bd0eb1ae140004461e41a48f3cc7f8d5b1d224e88cfa52229",
+      "status": "completed",
+      "answer": "正式验收的基准组最长采集 120 秒。",
+      "citations": [
+        "D2-1"
+      ],
+      "insufficient": false,
+      "elapsed_ms": 591
+    },
+    {
+      "id": "C03",
+      "input_id": "49e636075e89d5e976d065416fffeba49529df0c114ad3874d1f7aabc655d23d",
+      "status": "completed",
+      "answer": "实验 A 最多保留 8 条候选路径，采样满 600 帧即结束。",
+      "citations": [
+        "D1-1",
+        "D2-1"
+      ],
+      "insufficient": false,
+      "elapsed_ms": 710
+    },
+    {
+      "id": "C05",
+      "input_id": "c65d81f77f8e0b174f391552fe41fd8b9df31ed7117d83a75f9ca68faa5c32de",
+      "status": "completed",
+      "answer": "当前资料不足以回答，请补充笔记或缩小问题范围。",
+      "citations": [],
+      "insufficient": true,
+      "elapsed_ms": 1433
+    },
+    {
+      "id": "C06",
+      "input_id": "ae6a8beae9c562f288228ca976063d957b6bcc40d02f1932e6f307f2d990b35b",
+      "status": "completed",
+      "answer": "当前资料不足以回答，请补充笔记或缩小问题范围。",
+      "citations": [],
+      "insufficient": true,
+      "elapsed_ms": 1401
+    },
+    {
+      "id": "C07",
+      "input_id": "15e8457841fdd7cbf09ac18761271c4c614d15766be0abf2042999eec7adad7c",
+      "status": "completed",
+      "answer": "正式报告提交格式为 Markdown 文件。",
+      "citations": [
+        "D1-1"
+      ],
+      "insufficient": false,
+      "elapsed_ms": 797
+    }
+  ]
+}

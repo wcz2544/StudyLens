@@ -16,6 +16,11 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from scripts.checkup import attach_model_run, build_report, write_json
+
 WEB = ROOT / "web"
 SAMPLE_NOTES = ROOT / "data" / "sample_notes"
 OPEN_CORPUS = ROOT / "data" / "open_corpus"
@@ -29,6 +34,7 @@ REQUIRED = (
     "index.html", "assistant.html", "samples.json", "assistant-cases.json",
     "assets/app.js", "assets/core.js", "assets/model.js", "assets/styles.css",
     "assets/assistant.js", "assets/assistant.css",
+    "checkup.html", "checkup.json", "assets/checkup.js", "assets/checkup.css", "assets/source.js",
 )
 
 # 前三条直接展示，选用内置笔记中有出处的日常问题。
@@ -125,11 +131,15 @@ def _assistant_payload() -> dict:
 def build(output: Path) -> int:
     _check_target(output)
     assistant_payload = _assistant_payload()
+    # 构建只复跑离线检索。真实模型结果来自固定的公开记录，网页与 CI 都不调用模型。
+    checkup = build_report()
+    attach_model_run(checkup)
     if not (WEB / "index.html").is_file():
         raise SystemExit(f"找不到静态页面入口：{WEB / 'index.html'}")
     if output.exists():
         shutil.rmtree(output)
     shutil.copytree(WEB, output)
+    write_json(output / "checkup.json", checkup)
 
     payload = _corpora_payload()
     (output / "samples.json").write_text(
