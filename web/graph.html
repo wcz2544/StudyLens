@@ -9,12 +9,19 @@
   <meta name="description" content="从文档、主题或已有知识库生成交互式知识图谱，探索概念、关系与原文。">
   <link rel="stylesheet" href="assets/assistant.css">
   <!-- 使用库识别的样式表 id，避免它另行注入行内样式。 -->
-  <link rel="stylesheet" href="assets/graph.css?v=21" id="__________cytoscape_stylesheet">
+  <link rel="stylesheet" href="assets/graph.css?v=22" id="__________cytoscape_stylesheet">
   <link rel="stylesheet" href="assets/graph-home.css">
+  <link rel="stylesheet" href="assets/graph-update.css">
+  <link rel="stylesheet" href="assets/graph-edit.css">
   <link rel="icon" href="data:,">
 </head>
 <body>
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-pen" viewBox="0 0 24 24"><path d="m4 15 12-12a2 2 0 0 1 3 0l2 2a2 2 0 0 1 0 3L9 20l-6 1zM14 5l5 5M4 15l5 5"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 4 3 10l6 6M3 10h12a5 5 0 0 1 0 10h-3"/></symbol>
+    <symbol id="i-add" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5V4a2 2 0 0 0-2-2H5a3 3 0 0 0-3 3v9a2 2 0 0 0 2 2h1"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 4v6h-6M3 20v-6h6m12-4A9 9 0 0 0 4 8m-1 6a9 9 0 0 0 17 2"/></symbol>
     <symbol id="i-tune" viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></symbol>
     <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m16.5 7.5-3 6-6 3 3-6z"/></symbol>
     <symbol id="i-import" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"/></symbol>
@@ -147,10 +154,11 @@
       </section>
       <p class="local-tip"><svg><use href="#i-lock"/></svg>图谱保存在本浏览器。仅在确认生成后向所选模型发送内容。</p>
     </div>
+  </main>
     <dialog id="settings" aria-labelledby="settings-title" class="form-dialog">
       <header class="dialog-head row"><h2 id="settings-title">模型配置</h2><button aria-label="关闭" class="icon-button" id="close-settings"><svg><use href="#i-close"/></svg></button></header>
       <div class="form-body">
-        <div id="review"><label>图谱名称<input id="map-name" maxlength="120"></label><p id="plan"></p></div>
+        <div id="review"><label id="name-row">图谱名称<input id="map-name" maxlength="120"></label><p id="plan"></p></div>
         <div class="model-pair">
           <label>模型服务商<select id="provider"></select></label>
           <label>模型名称<input id="model" maxlength="120" spellcheck="false" autocomplete="off"></label>
@@ -178,7 +186,6 @@
         <div class="row"><button class="subtle" id="dismiss">取消</button><button class="primary" id="apply"></button></div>
       </div>
     </dialog>
-  </main>
   <main class="shell" id="reader" hidden>
     <div class="titlebar">
       <div class="summary">
@@ -186,6 +193,16 @@
         <p id="stats" role="status">正在读取图谱…</p>
       </div>
       <div class="actions">
+        <button id="duplicate" class="action" hidden><svg><use href="#i-copy"/></svg>存为我的图谱</button>
+        <button id="undo" class="action" aria-label="撤销上次修改" title="撤销上次修改" hidden><svg><use href="#i-undo"/></svg><span>撤销</span></button>
+        <button id="materials" class="action" hidden><svg><use href="#i-refresh"/></svg>更新资料</button>
+        <div class="export" id="create-menu" hidden>
+          <button class="action" id="add-record" aria-expanded="false" aria-controls="add-list"><svg><use href="#i-add"/></svg>新增<svg><use href="#i-down"/></svg></button>
+          <div class="popup" id="add-list" hidden>
+            <button id="add-node"><svg><use href="#i-focus"/></svg>新增知识点</button>
+            <button id="add-edge"><svg><use href="#i-link"/></svg>新增关系</button>
+          </div>
+        </div>
         <div class="export">
           <button id="export" class="primary" aria-expanded="false" aria-controls="downloads" disabled>
             <svg><use href="#i-export"/></svg>导出图谱<svg><use href="#i-down"/></svg>
@@ -203,6 +220,7 @@
         <div class="heading" id="source-heading"><h2><svg><use href="#i-book"/></svg>资料来源</h2><button class="link" id="all-docs">全选</button></div>
         <div id="origin" hidden></div>
         <div id="documents"></div>
+        <label id="unlinked" hidden><input type="checkbox" checked>显示无原文的补充内容</label>
         <div class="heading"><h2><svg><use href="#i-layers"/></svg>节点类型</h2><button class="link" id="all-types">重置</button></div>
         <div id="types"></div>
       </aside>
@@ -235,6 +253,10 @@
       </section>
       <aside id="details" aria-label="知识详情">
         <div id="inspector" aria-live="polite"></div>
+        <div id="edit-bar" hidden>
+          <button id="modify" class="action"><svg><use href="#i-pen"/></svg><span>编辑知识点</span></button>
+          <button id="expand" class="primary"><svg><use href="#i-spark"/></svg>AI 扩展</button>
+        </div>
         <div class="ask-bar">
           <a id="ask" class="ask-link" href="assistant.html"><svg><use href="#i-spark"/></svg>去通信实验助手提问<svg><use href="#i-arrow"/></svg></a>
         </div>
@@ -248,12 +270,23 @@
         <ol id="document-lines" class="lines" aria-label="原文"></ol>
       </dialog>
     </section>
+    <div class="feedback" role="status" id="feedback" hidden></div>
   </main>
+  <dialog id="changes" aria-labelledby="changes-title" class="form-dialog">
+    <header class="dialog-head row"><h2 id="changes-title"></h2><button id="close-changes" class="icon-button" aria-label="关闭"><svg><use href="#i-close"/></svg></button></header>
+    <div class="form-body">
+      <div id="changes-content"></div>
+      <p id="changes-error" role="alert" hidden></p>
+      <div class="row"><button id="cancel-changes" class="subtle">取消</button><button id="apply-changes" class="primary"></button></div>
+    </div>
+  </dialog>
   <noscript>请启用 JavaScript 浏览知识图谱。</noscript>
     <dialog id="guide" aria-labelledby="guide-title">
       <header class="dialog-head row"><h2 id="guide-title">如何探索图谱</h2><button class="subtle compact" id="close-guide" autofocus>关闭</button></header>
       <div class="instructions">
         <p><b>创建图谱</b>　上传资料、输入主题，或从知识库选择已有资料。确认发送后，浏览器才会调用所选模型。也可以直接打开示例，无需密钥。</p>
+        <p><b>编辑个人图谱</b>　先打开「我的图谱」，也可将示例存为个人副本。用「新增」添加知识点或关系，选中节点或连线后可在详情下方编辑、删除。撤销可恢复最近一次修改。</p>
+        <p><b>更新与扩展</b>　「更新资料」可追加、替换或移除文档，只向模型发送新增或替换的正文。「AI 扩展」只发送选中知识点的名称，生成的关系没有文档依据。两种操作都可以先预览后保存。</p>
         <p><b>文档范围</b>　支持 UTF-8 文本和 Markdown、Word 正文、带文字层的 PDF。扫描件请先做 OCR。最多 20 份，单份 20 MB，PDF 每份最多 500 页。合计最多 32 万字符，分段后最多 40 次请求。</p>
         <p><b>从一个概念开始</b>　按 / 搜索名称或别名，回车定位。聚焦时圆形表示当前知识点和直接关联，圆角方框表示第二层关联。手机窄屏只展示直接关联。</p>
         <p><b>浏览全图</b>　全图显示筛选范围内的所有节点。标签密集时，放大画布或将鼠标移到节点上即可查看名称。右上角的月亮和太阳可以切换深浅模式。</p>
@@ -263,6 +296,6 @@
       </div>
     </dialog>
   <script src="assets/vendor/cytoscape-3.35.1.min.js"></script>
-  <script type="module" src="assets/graph.js?v=21"></script>
+  <script type="module" src="assets/graph.js?v=22"></script>
 </body>
 </html>

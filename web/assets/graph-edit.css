@@ -1,0 +1,118 @@
+/* 标题和操作区保持可见，窄屏与横屏只滚动中间的表单。 */
+#graph-edit {
+  --danger: #bb304c;
+  --pad: 24px;
+  max-width: 536px;
+  max-height: calc(100dvh - 24px);
+  overflow: hidden;
+  border-radius: 19px;
+  box-shadow: 0 22px 80px #0a173b42, 0 6px 24px #0a173b18;
+}
+.dark #graph-edit { --danger: #ff9aad; }
+body:has(#graph-edit[open]) { overflow: hidden; }
+#graph-edit form { display: flex; flex-direction: column; max-height: calc(100dvh - 26px); }
+#graph-edit .dialog-head { padding: 16px var(--pad); }
+#graph-edit h2 { font-size: 18px; gap: 10px; }
+#graph-edit h2 svg { width: 34px; height: 34px; padding: 7px; border-radius: 10px; background: var(--pale); }
+#graph-edit [data-edit=close] { background: transparent; color: var(--muted); }
+#graph-edit [data-edit=close]:hover { color: var(--ink); background: var(--soft); }
+.edit-fields,.edit-warning {
+  padding: 20px var(--pad);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+  overflow-wrap: anywhere;
+}
+.edit-fields { display: grid; gap: 15px; grid-template-columns: minmax(0,1fr); }
+.edit-pair,.edit-ends { display: grid; gap: 14px; grid-template-columns: minmax(0,1fr) 148px; align-items: end; }
+.edit-field { display: grid; gap: 6px; font-weight: 600; min-width: 0; grid-template-columns: minmax(0,1fr); }
+.edit-field small { color: var(--muted); margin-left: 8px; font-weight: 400; }
+.edit-field :is(input,textarea,select) {
+  font: inherit;
+  font-weight: 400;
+  color: var(--ink);
+  background: var(--field);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 9px 11px;
+  min-width: 0;
+  width: 100%;
+  min-height: 42px;
+}
+.edit-field :is(input,textarea)::placeholder { color: var(--muted); }
+.edit-field textarea { resize: vertical; }
+.edit-field select { cursor: pointer; text-overflow: ellipsis; }
+.edit-field :is(input,textarea,select):focus {
+  outline: none;
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px var(--pale);
+}
+.edit-field :is(input,textarea,select)[aria-invalid] {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 3px color-mix(in srgb,var(--danger) 11%,transparent);
+}
+.edit-connect { padding: 12px 14px; border-radius: 12px; color: var(--body); background: var(--soft); }
+.edit-connect > label { display: flex; align-items: start; gap: 8px; cursor: pointer; }
+.edit-connect input[type=checkbox] { margin: 3px 0 0; width: 17px; height: 17px; accent-color: var(--blue); flex: none; }
+.edit-connect .edit-pair { margin-top: 12px; grid-template-columns: 1fr 1.2fr; }
+.edit-ends { grid-template-columns: 1fr auto 1fr; gap: 10px; }
+.edit-ends button { color: var(--blue); background: var(--pale); font-size: 21px; margin-bottom: 3px; }
+.edit-ends button:hover { color: white; background: #465ddd; }
+
+/* 复用画布的节点类型配色，长名称省略而不挤压方向箭头。 */
+.edit-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle, var(--grid) 1px, transparent 1px) center / 15px 15px, var(--canvas);
+  gap: 10px;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  font-size: 13px;
+}
+.edit-preview span,.edit-preview strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.edit-preview span { padding: 4px 10px; border-radius: 8px; color: var(--text); background: var(--tint); }
+.edit-preview b { display: flex; align-items: center; gap: 6px; color: var(--muted); max-width: 36%; flex-shrink: 0; }
+.edit-note { color: var(--muted); font-size: 13px; }
+.edit-note.edit-caution { color: var(--danger); }
+.edit-warning { color: var(--body); font-size: 15px; line-height: 1.8; }
+#graph-edit footer {
+  display: block;
+  margin: 0;
+  border-top: 1px solid var(--line);
+  padding: 15px var(--pad) 18px;
+  color: var(--body);
+  font-size: 14px;
+}
+#graph-edit [role=alert]:not(:empty) { color: var(--danger); overflow-wrap: anywhere; margin-bottom: 10px; font-size: 13px; }
+.edit-actions { display: flex; gap: 10px; justify-content: end; }
+.edit-actions [data-edit=delete] { color: var(--danger); border-radius: 9px; margin-right: auto; padding: 0 8px; }
+.edit-actions [data-edit=delete]:hover { background: color-mix(in srgb,var(--danger) 10%,transparent); }
+.edit-actions [data-edit=confirm] { background: #bc304b; box-shadow: none; }
+.edit-actions [data-edit=confirm]:hover { background: #a2253d; }
+#graph-edit form[inert] .primary { opacity: .65; }
+
+@media (max-width: 520px), (max-height: 540px) {
+  #graph-edit { --pad: 16px; }
+  #graph-edit .dialog-head,#graph-edit footer { padding-block: 10px; }
+  .edit-fields { padding-block: 16px; gap: 12px; }
+  .edit-pair { grid-template-columns: minmax(0,1fr) 128px; gap: 10px; }
+  .edit-connect .edit-pair { grid-template-columns: 1fr; }
+  .edit-ends { gap: 6px; }
+  .edit-field :is(input,textarea,select) { font-size: 16px; padding: 8px; }
+  .edit-preview { padding: 12px 6px; gap: 6px; }
+  .edit-preview span { padding-inline: 7px; }
+  .edit-actions { gap: 6px; }
+  .edit-actions button { min-height: 44px; padding-inline: 12px; }
+  .edit-actions [data-edit=delete] { padding-inline: 4px; }
+}
+@media (max-width: 456px) {
+  .edit-ends { grid-template-columns: 1fr; }
+  .edit-ends button { justify-self: center; transform: rotate(90deg); margin: 0; }
+}
+@media (max-width: 370px) {
+  #graph-edit { --pad: 12px; }
+  .edit-pair { grid-template-columns: 1fr; }
+}

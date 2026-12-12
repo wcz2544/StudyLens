@@ -59,13 +59,15 @@ export function searchNodes(nodes, query) {
   }).filter((r) => r.score < 3).sort((a, b) => a.score - b.score).map((r) => r.node);
 }
 
-export function filterGraph(graph, docs, categories) {
+export function filterGraph(graph, docs, categories, supplements = true) {
+  // 手动补充与 AI 扩展可以没有文档来源。主题图谱本身就没有原文。
+  const independent = item => supplements && item.origin && item.evidence.length === 0;
   const nodes = graph.nodes.filter((node) =>
-    categories.has(node.type) && (graph.topic || node.evidence.some((ref) => docs.has(ref.doc))));
+    categories.has(node.type) && (graph.topic || independent(node) || node.evidence.some((ref) => docs.has(ref.doc))));
   const ids = new Set(nodes.map((node) => node.id));
   // 跨文档的关系需要完整证据链，不能仅凭其中一份资料保留结论。
   const edges = graph.edges.filter((edge) => ids.has(edge.source) && ids.has(edge.target)
-    && edge.evidence.every((ref) => docs.has(ref.doc)));
+    && (graph.topic || independent(edge) || (edge.evidence.length && edge.evidence.every((ref) => docs.has(ref.doc)))));
   return {nodes, edges};
 }
 

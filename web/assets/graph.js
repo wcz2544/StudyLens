@@ -1,7 +1,9 @@
 import {el, openDocument} from "./source.js";
-import {types, defaultTypes, withSources, filterGraph, searchNodes, neighborhood, related, namesNode} from "./graph-core.js?v=21";
-import {createView} from "./graph-view.js?v=21";
-import {getGraph, exportGraph} from "./graph-store.js";
+import {types, defaultTypes, withSources, filterGraph, searchNodes, neighborhood, related, namesNode} from "./graph-core.js?v=22";
+import {createView} from "./graph-view.js?v=22";
+import {getGraph, exportGraph, saveGraph, updateGraph, undoGraph} from "./graph-store.js?v=22";
+import {editRecord} from "./graph-edit.js";
+import {changeMaterials, expandNode} from "./graph-update.js";
 import {exampleGraph, examples} from "./graph-examples.js";
 
 const $ = (id) => document.getElementById(id);
@@ -76,31 +78,18 @@ function init(data, personal = false) {
   $("graph-title").textContent = title;
   $("graph-title").title = title;
   document.title = title + " · StudyLens 知识图谱";
-  if (data.warnings?.length) {
-    const remarks = $("remarks");
-    remarks.hidden = false;
-    remarks.querySelector("summary").textContent = "查看 " + data.warnings.length + " 条生成提示";
-    remarks.querySelector("ul").replaceChildren(...data.warnings.map((warning) => el("li", "", warning)));
-  }
+  const editable = personal && Boolean(data.id);
+  $("duplicate").hidden = personal;
+  $("create-menu").hidden = $("undo").hidden = !editable;
+  $("materials").hidden = !editable || topic;
+  for (const id of ["settings", "working", "changes", "feedback"]) workspace.append($(id));
   if (topic) {
     $("source-heading").hidden = $("documents").hidden = true;
     $("origin").hidden = false;
-    $("origin").append(icon("spark"), el("b", "", "AI 主题生成"), el("p", "", "知识点与关系来自模型，未引用文档。请在使用前核实。"));
+    $("origin").append(icon("spark"), el("b", "", "主题图谱"), el("p", "", "这张图谱没有关联原文，使用前请核实 AI 生成的内容。"));
   }
-  const all = withSources(data);
-  const docs = new Map(data.documents.map((doc) => [doc.id, doc]));
-  const nodes = new Map(all.nodes.map((n) => [n.id, n]));
-  let sources = new Set(docs.keys());
-  let categories = new Set(defaultTypes);
-  let filtered, visible;
-  // 个人图谱优先从有直接关系的核心主题进入，保留公开图谱的历史深链接。
-  const start = communication ? "scl" : data.nodes.find(n => n.type === "topic" && related(data.edges, n.id).length)?.id
-    || data.edges[0]?.source || data.nodes[0].id;
-  let current = location.hash.slice(1) || start;
-  if (current.startsWith("doc-")) {
-    current = all.nodes.find((n) => encodeURIComponent(n.id) === current)?.id;
-    categories.add("document");
-  }
+  let all, docs, nodes, sources, categories, filtered, visible, start, current;
+  const supplements = $("unlinked").querySelector("input");
   let focused = true;
   const palette = {};
   const compact = matchMedia("(max-width: 1130px)");
@@ -119,45 +108,76 @@ function init(data, personal = false) {
   moveFilters();
   compact.addEventListener("change", moveFilters);
   workspace.hidden = false;
-  $("stats").replaceChildren();
-  if (topic) {
-    const badge = el("span", "ai-badge");
-    badge.append(icon("spark"), "AI 生成");
-    $("stats").append(badge);
+
+  // 仅在数据库事务成功后重建索引和筛选项，复用现有画布与事件监听器。
+  function indexGraph(record, focusId) {
+    data = record;
+    all = withSources(data);
+    docs = new Map(data.documents.map((doc) => [doc.id, doc]));
+    nodes = new Map(all.nodes.map((n) => [n.id, n]));
+    sources = new Set(docs.keys());
+    categories = new Set(defaultTypes);
+    start = communication ? "scl" : data.nodes.find(n => n.type === "topic" && related(data.edges, n.id).length)?.id
+      || data.edges[0]?.source || data.nodes[0].id;
+    current = focusId || start;
+    if (current.startsWith("doc-")) {
+      current = all.nodes.find((n) => encodeURIComponent(n.id) === current)?.id;
+      categories.add("document");
+    }
+    $("undo").disabled = !data.canUndo;
+    $("add-edge").disabled = data.nodes.length < 2;
+    $("unlinked").hidden = topic || ![...data.nodes, ...data.edges].some(x => x.origin && !x.evidence.length);
+    supplements.checked = true;
+    const remarks = $("remarks");
+    remarks.hidden = !data.warnings?.length;
+    remarks.open = false;
+    if (!remarks.hidden) {
+      remarks.querySelector("summary").textContent = "查看 " + data.warnings.length + " 条生成提示";
+      remarks.querySelector("ul").replaceChildren(...data.warnings.map((warning) => el("li", "", warning)));
+    }
+    $("documents").replaceChildren();
+    $("types").replaceChildren();
+    $("stats").replaceChildren();
+    if (topic) {
+      const badge = el("span", "ai-badge");
+      badge.append(icon("spark"), "主题图谱");
+      $("stats").append(badge);
+    }
+    for (const [name, count, unit] of [
+      ["book", docs.size, "篇资料"], ["layers", data.nodes.length, "个知识点"], ["link", data.edges.length, "条关系"],
+    ]) {
+      if (topic && name === "book") continue;
+      const item = el("span");
+      item.append(icon(name), el("b", "", count), unit);
+      $("stats").append(item);
+    }
+    for (const doc of docs.values()) {
+      const label = el("label");
+      const check = el("input");
+      check.type = "checkbox";
+      check.value = doc.id;
+      check.addEventListener("change", () => {
+        if (check.checked) sources.add(doc.id);
+        else sources.delete(doc.id);
+        applyFilters();
+      });
+      label.title = doc.title;
+      label.append(icon("file"), el("span", "", nodes.get("doc-" + doc.id).label), check);
+      $("documents").append(label);
+    }
+    for (const [key, label] of Object.entries(types)) {
+      if (!all.nodes.some(n => n.type === key)) continue;
+      const item = button("", "type-key", () => {
+        if (categories.has(key)) categories.delete(key);
+        else categories.add(key);
+        applyFilters();
+      });
+      item.dataset.type = key;
+      item.append(dot(key), label, el("span", "type-count"), icon("eye"));
+      $("types").append(item);
+    }
   }
-  for (const [name, count, unit] of [
-    ["book", docs.size, "篇资料"], ["layers", data.nodes.length, "个知识点"], ["link", data.edges.length, "条关系"],
-  ]) {
-    if (topic && name === "book") continue;
-    const item = el("span");
-    item.append(icon(name), el("b", "", count), unit);
-    $("stats").append(item);
-  }
-  for (const doc of docs.values()) {
-    const label = el("label");
-    const check = el("input");
-    check.type = "checkbox";
-    check.value = doc.id;
-    check.addEventListener("change", () => {
-      if (check.checked) sources.add(doc.id);
-      else sources.delete(doc.id);
-      applyFilters();
-    });
-    label.title = doc.title;
-    label.append(icon("file"), el("span", "", nodes.get("doc-" + doc.id).label), check);
-    $("documents").append(label);
-  }
-  for (const [key, label] of Object.entries(types)) {
-    if (!all.nodes.some(n => n.type === key)) continue;
-    const item = button("", "type-key", () => {
-      if (categories.has(key)) categories.delete(key);
-      else categories.add(key);
-      applyFilters();
-    });
-    item.dataset.type = key;
-    item.append(dot(key), label, el("span", "type-count"), icon("eye"));
-    $("types").append(item);
-  }
+  indexGraph(data, location.hash.slice(1));
 
   function readColors() {
     for (const item of $("types").children) {
@@ -175,11 +195,62 @@ function init(data, personal = false) {
     view.recolor();
   });
 
+  let feedbackTimer;
+  function notify(text, failed = false) {
+    const message = $("feedback");
+    message.textContent = text;
+    message.hidden = false;
+    message.classList.toggle("failed", failed);
+    clearTimeout(feedbackTimer);
+    feedbackTimer = setTimeout(() => { message.hidden = true; }, failed ? 6500 : 2700);
+  }
+  function refresh(record, focusId, text) {
+    indexGraph(record, focusId);
+    search.value = "";
+    readColors();
+    applyFilters(true);
+    notify(text);
+  }
+  async function save(next, focusId) {
+    // 存储层会重新编号。用数组下标找回已保存的节点，尤其是删除或替换资料后。
+    const index = next.nodes.findIndex(n => n.id === focusId);
+    const saved = await updateGraph(next);
+    refresh(saved, saved.nodes[index]?.id, "已保存到我的图谱");
+  }
+  function edit(kind, index = -1) {
+    editRecord({graph: data, kind, index, centerId: current, onSave: save});
+  }
+  $("duplicate").onclick = async () => {
+    $("duplicate").disabled = true;
+    try {
+      const index = data.nodes.findIndex(n => n.id === current);
+      const copy = await saveGraph(data);
+      const focus = copy.nodes[index]?.id;
+      location.assign("graph.html?id=" + copy.id + (focus ? "#" + focus : ""));
+    } catch (e) { notify(e.message, true); }
+    finally { $("duplicate").disabled = false; }
+  };
+  $("undo").onclick = async () => {
+    $("undo").disabled = true;
+    try {
+      const selected = nodes.get(current);
+      const restored = await undoGraph(data);
+      const match = restored.nodes.find(n => n.label === selected?.label && n.type === selected?.type);
+      refresh(restored, match?.id, "已撤销上次修改");
+    } catch (e) { notify(e.message, true); }
+    finally { $("undo").disabled = !data.canUndo; }
+  };
+  $("add-record").onclick = () => popover($("add-record"), $("add-list"), $("add-list").hidden);
+  $("add-node").onclick = () => edit("node");
+  $("add-edge").onclick = () => edit("edge");
+  $("materials").onclick = () => changeMaterials(data, current, save);
+  $("expand").onclick = () => expandNode(data, current, save).catch(e => notify(e.message, true));
+
   function applyFilters(initial = false) {
     for (const check of $("documents").querySelectorAll("input")) check.checked = sources.has(check.value);
     const complete = sources.size === docs.size;
     $("all-docs").textContent = complete ? "清空" : "全选";
-    const available = filterGraph(all, sources, new Set(Object.keys(types)));
+    const available = filterGraph(all, sources, new Set(Object.keys(types)), supplements.checked);
     for (const item of $("types").children) {
       const type = item.dataset.type;
       const enabled = categories.has(type);
@@ -188,7 +259,7 @@ function init(data, personal = false) {
       item.querySelector("use").setAttribute("href", enabled ? "#i-eye" : "#i-hide");
       item.querySelector(".type-count").textContent = available.nodes.filter((n) => n.type === type).length;
     }
-    filtered = filterGraph(all, sources, categories);
+    filtered = filterGraph(all, sources, categories, supplements.checked);
     // 切换资料后优先选择有邻居的概念，避免聚焦在筛选产生的孤点上。
     if (!filtered.nodes.some((n) => n.id === current) ||
         (!initial && filtered.edges.length && !related(filtered.edges, current).length)) {
@@ -205,6 +276,7 @@ function init(data, personal = false) {
     $("overview").setAttribute("aria-pressed", String(!focused));
     $("visible-count").textContent = visible.nodes.length + " 节点 · " + visible.edges.length + " 连线";
     $("empty").hidden = Boolean(current);
+    if (!current) $("edit-bar").hidden = true;
     $("ask").parentElement.hidden = !current || !communication;
     for (const id of ["png", "focus", "overview", "minus", "plus", "fit"]) $(id).disabled = !current;
     view.draw(visible, current, focused);
@@ -232,7 +304,20 @@ function init(data, personal = false) {
   }
 
   function showEvidence(record, question) {
-    if (topic) inspector.append(el("p", "ai-note", "AI 生成 · 此内容没有关联原文，请自行核实。"));
+    const isEdge = Boolean(record.source);
+    const synthetic = record.type === "document" || record.source?.startsWith("doc-");
+    $("edit-bar").hidden = !editable || synthetic;
+    if (editable && !synthetic) {
+      $("expand").hidden = isEdge;
+      $("modify").querySelector("span").textContent = isEdge ? "编辑关系" : "编辑知识点";
+      $("modify").onclick = () => edit(isEdge ? "edge" : "node",
+        isEdge ? Number(record.id.slice(5)) : data.nodes.indexOf(record));
+    }
+    if (record.origin) {
+      const from = record.origin === "manual" ? "手动编辑" : "AI 扩展";
+      const note = record.evidence.length ? "保留了相关原文，请核对当前表述。" : "无原文依据";
+      inspector.append(el("p", "ai-note " + record.origin, from + " · " + note));
+    } else if (topic) inspector.append(el("p", "ai-note", "AI 生成 · 此内容没有关联原文，请自行核实。"));
     else if (personal && record.source && !record.source.startsWith("doc-")) {
       const missing = [record.source, record.target].map(id => nodes.get(id))
         .filter(node => !record.evidence.some(ref => namesNode(ref.quote, node)));
@@ -241,7 +326,7 @@ function init(data, personal = false) {
         inspector.append(el("p", "ai-note", "引文未直接提及" + names + "。请打开原文，结合上下文核对这条关系。"));
       }
     }
-    const section = topic ? null : group("原文出处", record.evidence.length, "book");
+    const section = record.evidence.length ? group("原文出处", record.evidence.length, "book") : null;
     for (const ref of record.evidence) {
       const doc = docs.get(ref.doc);
       const link = button("", "citation", () => {
@@ -287,7 +372,7 @@ function init(data, personal = false) {
       first.parentElement.scrollIntoView({block: "start"});
     });
     jump.append(icon("down"));
-    jump.hidden = topic;
+    jump.hidden = !n.evidence.length;
     top.append(el("h3", "", n.label), jump);
     inspector.replaceChildren(heading, top);
     const aliases = n.aliases.filter((s) => !n.label.toLowerCase().includes(s.toLowerCase()));
@@ -308,7 +393,8 @@ function init(data, personal = false) {
         relation.prepend(icon("arrow"));
         relation.classList.add("incoming");
       }
-      relation.title = topic ? "查看关系解释" : "查看关系依据";
+      relation.title = edge.evidence.length ? "查看关系依据" : "查看关系解释";
+      if (edge.origin) relation.classList.add(edge.origin);
       relation.setAttribute("aria-label", [nodes.get(edge.source).label, edge.relation, nodes.get(edge.target).label, relation.title].join(" "));
       row.append(nodeButton(other), relation);
       connections.append(row);
@@ -323,7 +409,7 @@ function init(data, personal = false) {
     view.select(current, id);
     const heading = el("div", "detail-heading");
     const title = el("h2");
-    title.append(icon("link"), topic ? "关系解释" : "关系依据");
+    title.append(icon("link"), edge.evidence.length ? "关系依据" : "关系解释");
     heading.append(title, button("返回知识点", "link", () => choose(current)));
     const flow = el("div", "edge-flow");
     const relation = el("span", "kind");
@@ -334,12 +420,14 @@ function init(data, personal = false) {
   }
 
   function reset() {
+    supplements.checked = true;
     sources = new Set(docs.keys());
     categories = new Set(defaultTypes);
     current = start;
     focused = true;
     applyFilters(true);
   }
+  supplements.onchange = () => applyFilters();
   $("all-docs").onclick = () => {
     sources = sources.size === docs.size ? new Set() : new Set(docs.keys());
     applyFilters();
@@ -406,6 +494,7 @@ function init(data, personal = false) {
   $("json").onclick = () => download(new Blob([communication ? JSON.stringify(data, null, 2) : exportGraph(data)], {type: "application/json"}), "json");
   document.addEventListener("click", (event) => {
     if (!event.target.closest(".search-bar")) popover(search, results, false);
+    if (!event.target.closest("#add-record")) popover($("add-record"), $("add-list"), false);
     if (!event.target.closest("#export")) popover($("export"), $("downloads"), false);
   });
   document.addEventListener("keydown", (event) => {
@@ -415,6 +504,7 @@ function init(data, personal = false) {
       search.focus();
     }
     if (event.key !== "Escape") return;
+    popover($("add-record"), $("add-list"), false);
     if (results.hidden && !document.fullscreenElement) fullscreen(false);
     popover(search, results, false);
     popover($("export"), $("downloads"), false);
@@ -446,7 +536,7 @@ try {
       init(exampleGraph(demo, (await resource("./samples.json")).corpora[0].files));
     } else init(await resource("./graph.json"));
   } else {
-    const {startHome} = await import("./graph-home.js");
+    const {startHome} = await import("./graph-home.js?v=22");
     startHome({icon, button, resource, openTemporary: graph => init(graph, true)});
   }
 } catch {

@@ -66,6 +66,22 @@ test("主题不发送文件，不保留模型编造的引文和来源", async (t
   assert.ok(!JSON.stringify(result).includes(config.apiKey));
 });
 
+test("扩展只发送所选名称与数量限制，手动填写的长名称可以作为中心", async (t) => {
+  const name = "机器学习".repeat(16);
+  const mock = stub(t, body => {
+    assert.deepEqual(JSON.parse(body.messages[1].content), {topic: name, limit: 10});
+    assert.match(body.messages[0].content, /中心节点/);
+    const data = graph();
+    data.nodes[0].label = name;
+    return answer(data);
+  });
+  const result = await generateGraph({...topic, topic: name, depth: "compact", expand: true});
+  assert.equal(mock.callCount(), 1);
+  assert.equal(result.nodes[0].label, name);
+  assert.deepEqual(result.documents, []);
+  for (const item of [...result.nodes, ...result.edges]) assert.deepEqual(item.evidence, []);
+});
+
 test("多份资料按文档分批，合并同类同义词及同向关系并保留独立引句", async (t) => {
   const text = "ML包含监督学习。";
   const second = {...document, id: "d2", text: "# 第二篇\u2028" + text};

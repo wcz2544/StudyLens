@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {
-  deleteGraph, exportGraph, getGraph, importGraph, listGraphs, renameGraph, saveGraph,
+  deleteGraph, exportGraph, getGraph, importGraph, listGraphs, renameGraph, saveGraph, undoGraph, updateGraph,
 } from "../../web/assets/graph-store.js";
 
 function graph() {
@@ -20,7 +20,7 @@ function graph() {
 
 test("备份仅保留图谱字段，导入后可重新建立独立副本", () => {
   const value = graph();
-  Object.assign(value, {id: "old", updatedAt: 123, config: {apiKey: "test-key"}});
+  Object.assign(value, {id: "old", updatedAt: 123, canUndo: true, undo: graph(), config: {apiKey: "test-key"}});
   value.documents[0].path = "D:/private";
   value.documents[0].origin = "FPGA 工程笔记";
   value.edges[0].evidence[0].apiKey = "secret";
@@ -64,6 +64,37 @@ test("主题生成允许空证据，拒绝附带伪造的原文", () => {
   assert.throws(() => exportGraph(value), /原文引用/);
 });
 
+test("人工和 AI 扩展内容可独立于原文，已有引文仍需核对", () => {
+  for (const origin of ["manual", "expansion"]) {
+    for (const key of ["nodes", "edges"]) {
+      const value = graph();
+      const item = value[key][0];
+      item.origin = origin;
+      assert.deepEqual(importGraph(exportGraph(value)), value);
+      item.evidence[0].quote = "原文并无这句话";
+      assert.throws(() => importGraph(JSON.stringify(value)), /原文或行号/);
+      item.evidence = [];
+      assert.deepEqual(importGraph(exportGraph(value)), value);
+      delete item.origin;
+      assert.throws(() => exportGraph(value), /原文引用/);
+    }
+  }
+});
+
+test("未知来源不能绕过引文校验，主题图谱的手动内容也不能引用资料", () => {
+  const value = graph();
+  for (const item of [...value.nodes, ...value.edges]) {
+    for (const origin of ["", "document", "Manual", null, true, ["manual"]]) {
+      item.origin = origin;
+      assert.throws(() => importGraph(JSON.stringify(value)), /未知的内容来源/);
+    }
+    item.origin = "manual";
+  }
+  value.mode = "topic";
+  value.documents = [];
+  assert.throws(() => exportGraph(value), /原文引用/);
+});
+
 test("支持 300 个知识点和长文档，拒绝超限图谱", () => {
   const value = graph();
   const doc = value.documents[0];
@@ -92,19 +123,100 @@ test("V2.0 通信示例可导入，旧 ID 与来源路径不会进入个人图�
   assert.deepEqual(importGraph(exportGraph(copy)), copy);
 });
 
-test("浏览器不允许持久化时明确报告，拒绝把写入失败当作成功", async () => {
+function mockStorage(t, descriptor) {
   const previous = Object.getOwnPropertyDescriptor(globalThis, "indexedDB");
-  Object.defineProperty(globalThis, "indexedDB", {
-    configurable: true, get() { throw new Error("SecurityError"); },
-  });
-  try {
-    for (const operation of [
-      () => saveGraph(graph()), () => listGraphs(), () => getGraph("id"),
-      () => renameGraph("id", "新名称"), () => deleteGraph("id"),
-    ]) await assert.rejects(operation, /站点存储/);
-    await assert.rejects(renameGraph("id", ""), /图谱名称/);
-  } finally {
+  Object.defineProperty(globalThis, "indexedDB", {configurable: true, ...descriptor});
+  t.after(() => {
     if (previous) Object.defineProperty(globalThis, "indexedDB", previous);
     else delete globalThis.indexedDB;
+  });
+}
+
+// Node 没有 IndexedDB。这里模拟单个事务内的请求和结构化克隆，只测试业务读写顺序。
+function memoryStore(t) {
+  const tables = new Map();
+  function read(result) {
+    const request = {result};
+    queueMicrotask(() => request.onsuccess?.());
+    return request;
   }
+  function objectStore(name) {
+    const rows = tables.get(name);
+    const put = (row) => rows.set(row.id, structuredClone(row));
+    return {
+      put, add: put, delete: (id) => rows.delete(id),
+      getAll: () => read(structuredClone([...rows.values()])),
+      get: (id) => read(structuredClone(rows.get(id))),
+    };
+  }
+  const db = {
+    close() {},
+    transaction(names) {
+      for (const name of names) if (!tables.has(name)) tables.set(name, new Map());
+      const tx = {objectStore};
+      setImmediate(() => tx.oncomplete());
+      return tx;
+    },
+  };
+  mockStorage(t, {value: {open: () => read(db)}});
+  return tables;
+}
+
+test("连续编辑只保留上一步，重命名后撤销恢复正文和摘要并保留新名称", async (t) => {
+  memoryStore(t);
+  t.mock.method(Date, "now", () => 100);
+  const saved = await saveGraph(graph());
+  assert.equal(saved.canUndo, false);
+  await assert.rejects(undoGraph(saved), /没有可撤销/);
+  const first = await updateGraph({...saved, edges: []});
+  const second = await updateGraph({...first, nodes: first.nodes.slice(1)});
+  assert.equal(second.id, saved.id);
+  assert.equal(second.nodes[0].id, "n1");
+  assert.equal((await listGraphs())[0].nodeCount, 1);
+  const renamed = await renameGraph(saved.id, "新名称");
+  assert.equal((await getGraph(saved.id)).canUndo, true);
+  const restored = await undoGraph(renamed);
+  assert.deepEqual(restored, {...first, title: "新名称", updatedAt: 104, canUndo: false});
+  assert.deepEqual(await getGraph(saved.id), restored);
+  const [row] = await listGraphs();
+  assert.equal(row.nodeCount, 2);
+  assert.equal(row.edgeCount, 0);
+  assert.equal(row.updatedAt, restored.updatedAt);
+  await assert.rejects(undoGraph(restored), /没有可撤销/);
+});
+
+test("旧版本不能覆盖新改动或消耗撤销，删除后不再保留快照", async (t) => {
+  const tables = memoryStore(t);
+  const saved = await saveGraph(graph());
+  const current = await updateGraph({...saved, edges: []});
+  await assert.rejects(updateGraph(saved), /其他页面更新/);
+  await assert.rejects(undoGraph(saved), /其他页面更新/);
+  assert.deepEqual(await getGraph(saved.id), current);
+  assert.equal(tables.get("undo").size, 1);
+  await deleteGraph(saved.id);
+  assert.equal(tables.get("undo").size, 0);
+  assert.deepEqual(await listGraphs(), []);
+  await assert.rejects(updateGraph(current), /已被删除/);
+  await assert.rejects(undoGraph(current), /已被删除/);
+});
+
+test("拒绝更新缺少本地编号、版本或引文失效的图谱", async () => {
+  for (const fields of [{}, {id: "id"}, {updatedAt: 1}, {id: "id", updatedAt: "1"}]) {
+    const value = {...graph(), ...fields};
+    await assert.rejects(updateGraph(value), /编号或版本/);
+    await assert.rejects(undoGraph(value), /编号或版本/);
+  }
+  const value = {...graph(), id: "id", updatedAt: 1};
+  value.documents[0].text = "已经改变的原文";
+  await assert.rejects(updateGraph(value), /原文或行号/);
+});
+
+test("浏览器不允许持久化时明确报告，拒绝把写入失败当作成功", async (t) => {
+  mockStorage(t, {get() { throw new Error("SecurityError"); }});
+  for (const operation of [
+    () => saveGraph(graph()), () => listGraphs(), () => getGraph("id"),
+    () => renameGraph("id", "新名称"), () => deleteGraph("id"),
+    () => updateGraph({...graph(), id: "id", updatedAt: 1}), () => undoGraph({id: "id", updatedAt: 1}),
+  ]) await assert.rejects(operation, /站点存储/);
+  await assert.rejects(renameGraph("id", ""), /图谱名称/);
 });

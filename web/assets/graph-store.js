@@ -1,5 +1,5 @@
 import {splitLinesKeepEnds} from "./core.js";
-import {defaultTypes} from "./graph-core.js?v=21";
+import {defaultTypes} from "./graph-core.js?v=22";
 
 const nodeTypes = new Set(defaultTypes);
 
@@ -51,9 +51,13 @@ function cleanGraph(value) {
   });
   check(topic === (documents.length === 0), "图谱模式和来源文档不匹配。");
 
-  function evidence(refs) {
-    check((list(refs, 40).length === 0) === topic, "图谱模式和原文引用不匹配。");
-    return refs.map((ref) => {
+  // 来源只允许这两种显式标记。手动编辑或 AI 扩展可以没有引用，
+  // 但一旦附带引用，就必须像原始抽取结果一样逐条核对。
+  function provenance({origin, evidence: refs}) {
+    check(origin === undefined || origin === "manual" || origin === "expansion", "图谱包含未知的内容来源。");
+    const count = list(refs, 40).length;
+    check(topic ? count === 0 : count > 0 || origin !== undefined, "图谱模式和原文引用不匹配。");
+    const evidence = refs.map((ref) => {
       const doc = docIds.get(ref?.doc);
       const line = ref?.line;
       const quote = text(ref?.quote, 800);
@@ -61,6 +65,7 @@ function cleanGraph(value) {
         "图谱引用与文档原文或行号不符。");
       return {doc, line, quote, section: text(ref.section ?? "", 512, true)};
     });
+    return origin === undefined ? {evidence} : {origin, evidence};
   }
 
   const nodes = list(value.nodes, 300).map((n) => {
@@ -69,7 +74,7 @@ function cleanGraph(value) {
     return {
       id, label: text(n.label, 128), type: n.type,
       aliases: list(n.aliases ?? [], 20).map((a) => text(a, 200)),
-      description: text(n.description, 1024, true), evidence: evidence(n.evidence),
+      description: text(n.description, 1024, true), ...provenance(n),
     };
   });
   check(nodes.length, "图谱中没有知识点。");
@@ -78,7 +83,7 @@ function cleanGraph(value) {
     check(source && target && source !== target, "图谱关系引用了无效的节点。");
     return {
       source, target, relation: text(e.relation, 64),
-      description: text(e.description, 1024, true), evidence: evidence(e.evidence),
+      description: text(e.description, 1024, true), ...provenance(e),
     };
   });
   const warnings = list(value.warnings ?? [], 32).map((w) => text(w, 1024));
@@ -108,21 +113,37 @@ function summary({id, title, mode, updatedAt, nodes, edges, documents}) {
   };
 }
 
-const stores = ["graphs", "summaries"];
+const stores = ["graphs", "summaries", "undo"];
 const unavailable = "无法访问本地图谱，请检查浏览器的站点存储权限和可用空间。";
+const blocked = new Error("本地图谱正在升级，请关闭其他 StudyLens 标签页后重试。");
 
 function openStore() {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open("studylens.graphs", 1);
-    request.onupgradeneeded = () => {
-      for (const name of stores) request.result.createObjectStore(name, {keyPath: "id"});
+    const request = indexedDB.open("studylens.graphs", 2);
+    let cancelled = false;
+    request.onblocked = () => {
+      cancelled = true;
+      reject(blocked);
     };
-    request.onsuccess = () => resolve(request.result);
+    request.onupgradeneeded = () => {
+      // 旧标签页关闭后，已向用户报告失败的请求仍可能继续，交给下次重试升级。
+      if (cancelled) return request.transaction.abort();
+      const db = request.result;
+      for (const name of stores) {
+        if (!db.objectStoreNames.contains(name)) db.createObjectStore(name, {keyPath: "id"});
+      }
+    };
+    request.onsuccess = () => {
+      const db = request.result;
+      if (cancelled) return db.close();
+      db.onversionchange = () => db.close();
+      resolve(db);
+    };
     request.onerror = () => reject(request.error);
   });
 }
 
-// 正文与摘要必须同时提交。仅当事务完成才返回，避免写入请求成功后因配额不足而丢失数据。
+// 正文、摘要与撤销记录必须同时提交。仅当事务完成才返回，避免配额不足导致部分写入。
 async function transaction(mode, action) {
   let db;
   try {
@@ -130,10 +151,17 @@ async function transaction(mode, action) {
     return await new Promise((resolve, reject) => {
       const tx = db.transaction(stores, mode);
       tx.onabort = () => reject(tx.error);
-      const request = action(tx.objectStore("graphs"), tx.objectStore("summaries"));
+      let request;
+      try {
+        request = action(...stores.map((name) => tx.objectStore(name)));
+      } catch (error) {
+        tx.abort();
+        reject(error);
+      }
       tx.oncomplete = () => resolve(request?.result);
     });
-  } catch {
+  } catch (error) {
+    if (error === blocked) throw error;
     throw new Error(unavailable);
   } finally {
     db?.close();
@@ -141,7 +169,7 @@ async function transaction(mode, action) {
 }
 
 export async function saveGraph(graph) {
-  const record = {...cleanGraph(graph), id: crypto.randomUUID(), updatedAt: Date.now()};
+  const record = {...cleanGraph(graph), id: crypto.randomUUID(), updatedAt: Date.now(), canUndo: false};
   await transaction("readwrite", (graphs, summaries) => {
     graphs.add(record);
     summaries.add(summary(record));
@@ -155,30 +183,75 @@ export async function listGraphs() {
 }
 
 export async function getGraph(id) {
-  return transaction("readonly", (graphs) => graphs.get(id));
+  const graph = await transaction("readonly", (graphs) => graphs.get(id));
+  if (graph) graph.canUndo ??= false;
+  return graph;
 }
 
-export async function renameGraph(id, title) {
-  const name = titleOf(title);
-  const record = await transaction("readwrite", (graphs, summaries) => {
+// 在同一个读写事务内比较版本并落盘，避免两个标签页同时修改时后者覆盖前者。
+async function changeGraph({id, updatedAt}, operation, value) {
+  check(typeof id === "string" && id && (operation === "rename" || Number.isSafeInteger(updatedAt)),
+    "缺少本地图谱编号或版本，请刷新后重试。");
+  let record, error;
+  await transaction("readwrite", (graphs, summaries, undo) => {
     const request = graphs.get(id);
     request.onsuccess = () => {
       const current = request.result;
-      if (!current) return;
-      current.title = name;
-      current.updatedAt = Date.now();
-      graphs.put(current);
-      summaries.put(summary(current));
+      if (!current) {
+        error = "这张图谱已被删除。";
+        return;
+      }
+      if (operation !== "rename" && current.updatedAt !== updatedAt) {
+        error = "图谱已在其他页面更新，请刷新后重试。";
+        return;
+      }
+
+      function write(content, canUndo) {
+        // 同一毫秒连续写入或系统时钟回拨时，版本也必须严格递增。
+        const next = Math.max(Date.now(), current.updatedAt + 1);
+        record = {...content, id, updatedAt: next, canUndo};
+        graphs.put(record);
+        summaries.put(summary(record));
+      }
+      if (operation === "rename") {
+        write({...current, title: value}, current.canUndo ?? false);
+      } else if (operation === "update") {
+        undo.put(current);
+        write(value, true);
+      } else {
+        const previous = undo.get(id);
+        previous.onsuccess = () => {
+          if (!previous.result) {
+            error = "这张图谱没有可撤销的改动。";
+            return;
+          }
+          // 重命名独立于内容编辑。撤销只恢复上一份内容，并消费掉这次机会。
+          write({...previous.result, title: current.title}, false);
+          undo.delete(id);
+        };
+      }
     };
-    return request;
   });
-  if (!record) throw new Error("这张图谱已被删除。");
+  if (error) throw new Error(error);
   return record;
 }
 
+export async function updateGraph(graph) {
+  return changeGraph(graph, "update", cleanGraph(graph));
+}
+
+export async function undoGraph(graph) {
+  return changeGraph(graph, "undo");
+}
+
+export async function renameGraph(id, title) {
+  return changeGraph({id}, "rename", titleOf(title));
+}
+
 export async function deleteGraph(id) {
-  await transaction("readwrite", (graphs, summaries) => {
+  await transaction("readwrite", (graphs, summaries, undo) => {
     graphs.delete(id);
     summaries.delete(id);
+    undo.delete(id);
   });
 }

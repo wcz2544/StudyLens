@@ -31,6 +31,29 @@ test("主题图谱不依赖文档引用，筛选后隐藏缺少端点的边", ()
   assert.equal(people.edges.length, 0);
 });
 
+test("无原文的手动与 AI 补充可独立隐藏，关系仍要求两端可见", () => {
+  const evidence = [{doc: "d1"}];
+  const nodes = [
+    {id: "a", type: "topic", evidence},
+    {id: "b", type: "concept", evidence, origin: "manual"},
+    {id: "c", type: "method", evidence: [], origin: "expansion"},
+    {id: "d", type: "concept", evidence: [], origin: "manual"},
+  ];
+  const edges = [
+    {source: "a", target: "b", evidence: [], origin: "manual"},
+    {source: "a", target: "c", evidence: [], origin: "expansion"},
+    {source: "c", target: "d", evidence: [], origin: "manual"},
+  ];
+  const selected = new Set(["d1"]);
+  assert.equal(filterGraph({nodes, edges}, selected, categories).edges.length, 3);
+  const sourced = filterGraph({nodes, edges}, selected, categories, false);
+  assert.deepEqual(ids(sourced.nodes), ["a", "b"]);
+  assert.deepEqual(sourced.edges, []);
+  const extras = filterGraph({nodes, edges}, new Set(), categories);
+  assert.deepEqual(ids(extras.nodes), ["c", "d"]);
+  assert.deepEqual(extras.edges, [edges[2]]);
+});
+
 test("个人文档来源使用真实首行，英文缩写不从其他术语中误匹配", () => {
   const doc = {id: "d1", name: "学习.txt", title: "学习", text: "\n  机器学习（ML）包含监督学习。"};
   const node = withSources({documents: [doc], nodes: [], edges: []}).nodes[0];

@@ -1,4 +1,4 @@
-import {labelWidth, radialLayout} from "./graph-core.js?v=21";
+import {labelWidth, radialLayout} from "./graph-core.js?v=22";
 
 // 节点色取自左侧图例。画布上的深浅主题需要单独更新，CSS 不会改变 Canvas 内的文字。
 function graphStyle() {
@@ -60,7 +60,11 @@ function graphStyle() {
       "width": 2.3, "line-color": "#859fdb", "target-arrow-color": "#7896da", "label": "data(relation)",
       "curve-style": "unbundled-bezier", "control-point-distances": 16, "control-point-weights": .5,
     }},
+    // 同一对节点可有多条手动或扩展关系，按方向分开曲线与可点击的标签。
+    {selector: "edge.parallel", style: {"curve-style": "bezier", "control-point-step-size": 120}},
     {selector: "edge.cites", style: {"line-style": "dashed"}},
+    {selector: "edge.expansion", style: {"line-style": "dashed", "line-color": "#9685ee",
+      "target-arrow-color": "#9685ee", "line-dash-pattern": [7, 4]}},
     {selector: "edge.highlight,edge.hover", style: {
       "label": "data(relation)", "line-color": active, "target-arrow-color": active,
       "color": active, "width": 3.3, "z-index": 9, "text-border-color": active,
@@ -119,14 +123,20 @@ export function createView(container, palette, onNode, onEdge, onZoom) {
     const aspect = (cy.width() - 48) / Math.max(1, cy.height() - 148);
     const positions = focused ? radialLayout(graph, id, aspect) : {};
     const degree = new Map(graph.nodes.map((n) => [n.id, 0]));
-    const direct = new Set();
-    const edges = graph.edges.map(({source, target, relation, id: key}) => {
+    const direct = new Map();
+    for (const {source, target} of graph.edges) {
+      if (source !== id && target !== id) continue;
+      const other = source === id ? target : source;
+      direct.set(other, (direct.get(other) ?? 0) + 1);
+    }
+    const edges = graph.edges.map(({source, target, relation, id: key, origin}) => {
       degree.set(source, degree.get(source) + 1);
       degree.set(target, degree.get(target) + 1);
       const near = source === id || target === id;
-      if (near) direct.add(source === id ? target : source);
+      const other = source === id ? target : source;
       return {data: {source, target, relation: splitRelation(relation), id: key}, classes:
-        (near && focused ? "direct " : "") + (source.startsWith("doc-") ? "cites" : "")};
+        (near && focused ? "direct " : "") + (near && focused && direct.get(other) > 1 ? "parallel " : "")
+        + (source.startsWith("doc-") ? "cites" : origin || "")};
     });
     const nodes = graph.nodes.map((n) => {
       const main = focused && (n.id === id || direct.has(n.id));

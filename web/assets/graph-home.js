@@ -1,9 +1,8 @@
 import {el, openDocument} from "./source.js";
 import {examples} from "./graph-examples.js";
 import {readGraphFile} from "./graph-files.js";
-import {generateGraph, planGraph, batchLimit} from "./graph-generate.js";
-import {listGraphs, saveGraph, getGraph, renameGraph, deleteGraph, importGraph} from "./graph-store.js";
-import {DEFAULT_MODEL_BASE_URLS} from "./model.js?v=2.1";
+import {requestGraph} from "./graph-request.js";
+import {listGraphs, saveGraph, getGraph, renameGraph, deleteGraph, importGraph} from "./graph-store.js?v=22";
 
 const $ = (id) => document.getElementById(id);
 function message(id, text = "") {
@@ -277,96 +276,27 @@ export function startHome({icon, button, resource, openTemporary}) {
     return {mode, documents, topic, depth};
   }
 
-  const names = ["DeepSeek", "OpenAI", "硅基流动"];
-  const models = ["deepseek-flash", "gpt-4o-mini", "Qwen/Qwen2.5-72B-Instruct"];
-  DEFAULT_MODEL_BASE_URLS.forEach((url,i) => $("provider").append(new Option(names[i], url)));
-  $("model").value = models[0];
-  let pending;
-  function disclose() {
-    $("consent").checked = false;
-    const provider = new URL($("provider").value).hostname;
-    const what = pending?.mode === "topic" ? "输入的主题" : "所选资料的正文";
-    const saved = pending?.mode === "topic" ? "主题图谱" : "图谱和所选原文";
-    $("disclosure").textContent = "同意将" + what + "发送至 " + provider + "，可能产生 API 费用。" + saved + "将保存在本浏览器。";
-  }
-  $("provider").onchange = () => {
-    $("key").value = "";
-    $("model").value = models[$("provider").selectedIndex];
-    disclose();
-  };
-  function configure(input) {
-    pending = input;
-    $("review").hidden = $("consent-row").hidden = !input;
-    $("settings-title").textContent = input ? "确认生成" : "模型配置";
-    $("proceed").textContent = input ? "立即生成" : "使用此配置";
-    if (input) {
-      const {requests,characters,limit} = planGraph(input);
-      const size = input.documents.length;
-      const title = input.topic || input.documents[0].title + (size > 1 ? " 等 " + size + " 份资料" : "");
-      $("map-name").value = title.replace(/\s+/g, " ").slice(0, 120);
-      const source = input.topic ? "主题生成 · 无原文依据" : size + " 份资料";
-      const volume = requests === 1 ? "建议模型生成不超过 " + batchLimit(input) + " 个节点"
-        : "每批建议 " + batchLimit(input) + " 个节点，整图最多 " + limit + " 个";
-      $("plan").textContent = [source, characters.toLocaleString("zh-CN") + " 字符", "预计 " + requests + " 次请求", volume].join(" · ");
-    }
-    disclose();
-    message("config-error");
-    $("settings").showModal();
-    if (!$("key").value) $("key").focus();
-  }
-  $("configure").onclick = () => configure(null);
-  $("close-settings").onclick = () => $("settings").close();
-  $("generate").onclick = () => {
+  $("configure").onclick = () => requestGraph();
+  $("generate").onclick = async () => {
     message("input-status");
-    try { configure(prepare()); } catch (error) { message("input-status", error.message); }
-  };
-  $("proceed").onclick = async () => {
-    const config = {baseUrl: $("provider").value, apiKey: $("key").value.trim(), model: $("model").value.trim()};
-    if (!config.model || !config.apiKey) return message("config-error", "请填写模型名称和 API Key。");
-    if (!pending) {
-      $("settings").close();
-      $("configure").querySelector("span").textContent = names[$("provider").selectedIndex];
-      return;
-    }
-    const title = $("map-name").value.trim();
-    if (!title) return message("config-error", "请填写图谱名称。");
-    if (!$("consent").checked) return message("config-error", "请先确认发送的内容和可能产生的费用。");
-    $("settings").close();
-    const controller = new AbortController();
-    const onProgress = (done,total) => {
-      $("progress").max = total;
-      if (done) $("progress").value = done;
-      else $("progress").removeAttribute("value");
-      $("working-info").textContent = "已完成 " + done + " / " + total + " 次请求，停止后已发送的请求仍可能计费。";
-    };
-    $("stop").onclick = () => controller.abort();
-    $("working").oncancel = e => { e.preventDefault(); controller.abort(); };
-    $("working").showModal();
-    onProgress(0, planGraph(pending).requests);
+    $("generate").disabled = true;
     try {
-      const graph = await generateGraph({...pending, config, signal: controller.signal, onProgress});
-      const result = {...graph, mode: pending.mode, title};
+      const result = await requestGraph(prepare());
+      if (!result) return;
       $("key").value = "";
-      $("stop").disabled = true;
-      $("working-info").textContent = "正在保存到本浏览器…";
       try {
         const record = await saveGraph(result);
         location.assign("graph.html?id=" + record.id);
       } catch {
         // 浏览器存储空间不足时仍可阅读和备份，避免再次调用模型。
         result.warnings.unshift("此图谱未能保存，请在离开页面前导出 JSON。");
-        $("working").close();
         $("workspace").append($("document-dialog"));
         openTemporary(result);
       }
     } catch (error) {
-      $("working").close();
-      message("input-status", controller.signal.aborted ? "已停止生成，未继续发送资料。" : error.message);
+      message("input-status", error.message);
+    } finally {
+      $("generate").disabled = false;
     }
   };
-  window.addEventListener("pagehide", () => {
-    $("key").value = "";
-    $("working").close();
-    $("stop").disabled = false;
-  });
 }
