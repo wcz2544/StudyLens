@@ -23,10 +23,10 @@
     <canvas id="signal" aria-hidden="true"></canvas>
   </header>
   <nav class="nav" aria-label="助手模块">
-    <button type="button" data-panel="ask" aria-current="page">实验问答</button>
-    <button type="button" data-panel="library">资料库</button>
-    <button type="button" data-panel="compare">检索对比</button>
-    <button type="button" data-panel="eval">评测案例</button>
+    <button type="button" data-panel="ask" aria-current="page" disabled>实验问答</button>
+    <button type="button" data-panel="library" disabled>资料库</button>
+    <button type="button" data-panel="compare" disabled>检索对比</button>
+    <button type="button" data-panel="eval" disabled>评测案例</button>
   </nav>
   <section id="panel-ask" class="grid service-grid" data-view>
     <aside class="side">
@@ -111,6 +111,6 @@
   </section>
 </dialog>
 <noscript>请启用 JavaScript，以使用问答和浏览案例。</noscript>
-<script type="module" src="assets/assistant.js"></script>
+<script type="module" src="assets/assistant.js?v=2"></script>
 </body>
 </html>

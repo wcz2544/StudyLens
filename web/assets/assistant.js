@@ -593,6 +593,8 @@ function onSubmit(form, render) {
 
 document.querySelectorAll("[data-panel]").forEach((node) => {
   node.addEventListener("click", () => openPanel(node.dataset.panel));
+  // 慢网络下 HTML 可能先于模块脚本显示。绑定事件后再开放切换。
+  node.disabled = false;
 });
 onSubmit("connection-form", connect);
 onSubmit("ask-form", startQuestion);

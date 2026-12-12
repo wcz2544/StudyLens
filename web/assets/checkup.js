@@ -112,11 +112,12 @@ function renderFilters(rows) {
     const completed = models.filter((row) => row.model.status === "completed");
     const graded = completed.filter((row) => reviews[row.id]);
     const passed = graded.filter((row) => reviews[row.id] === "pass");
-    summary.textContent = [
+    const stats = [
       "B 版模型实测", "完成 " + completed.length + "/" + models.length,
       "失败 " + count("failed"), "未调用 " + count("no_evidence"), "待重跑 " + count("stale"),
       "已复核 " + graded.length + "/" + completed.length, "通过 " + passed.length + " 题",
-    ].join("　");
+    ];
+    summary.replaceChildren(...stats.map((text) => el("span", "", text)));
   }
 }
 
@@ -329,10 +330,11 @@ async function start() {
   } catch {
     reviews = {};
   }
-  byId("subtitle").textContent = [
+  const context = [
     date(report.generated_at), rows.length + " 道公开题", "每题最多 " + report.top_k + " 段",
     "最低匹配分数 " + report.min_score,
-  ].join("  ·  ");
+  ];
+  byId("subtitle").replaceChildren(...context.map((text) => el("span", "", text)));
   byId("version").textContent = "题集 " + report.dataset.slice(0, 10) + "　版本 " + report.b.ref.slice(0, 8);
   const [scope, id, mode] = location.hash.slice(1).split("/");
   selected = id;
@@ -351,6 +353,7 @@ async function start() {
 
 byId("method").addEventListener("click", () => byId("method-dialog").showModal());
 byId("method-close").addEventListener("click", () => byId("method-dialog").close());
+byId("method").disabled = false;
 start().catch(() => {
   byId("dashboard").hidden = true;
   byId("subtitle").replaceChildren("评测报告未能加载。", button("重试", "source-link", () => location.reload()));

@@ -29,7 +29,10 @@ h3 { font-size: 15px; }
 }
 .bar, .titlebar, .hit-title { justify-content: space-between; }
 .titlebar { margin: 27px 0 20px; flex-wrap: wrap; }
-#subtitle { margin-top: 5px; white-space: pre-wrap; }
+#subtitle, #review-summary { display: flex; flex-wrap: wrap; gap: 2px 14px; }
+#subtitle span, #review-summary span { white-space: nowrap; }
+#subtitle { margin-top: 5px; column-gap: 6px; }
+#subtitle span + span::before { content: "·"; margin-right: 6px; }
 .actions { flex-wrap: wrap; }
 .actions .primary span { font-size: 18px; line-height: 1; }
 .overview { padding: 18px 24px; }
@@ -243,7 +246,8 @@ h3 { font-size: 15px; }
 @media(max-width: 740px) {
   .titlebar { margin: 18px 0 15px; }
   .titlebar h1 { font-size: 26px; }
-  #subtitle { font-size: 12px; }
+  #subtitle { font-size: 12px; column-gap: 4px; }
+  #subtitle span + span::before { margin-right: 4px; }
   #matrix { gap: 3px; margin-top: 14px; }
   .matrix-labels { width: 144px; padding-right: 4px; }
   .matrix-labels .strategy { gap: 5px; font-size: 13px; }
