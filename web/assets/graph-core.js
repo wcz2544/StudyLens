@@ -73,13 +73,19 @@ export function neighborhood(graph, center, directOnly = false) {
 
 // 为初始示例预留连线文字空间。其余视图按邻接关系动态排布。
 const intro = {
-  scl: [-42, 18], sc: [-239, -71], crc: [-223, 121], paths: [-62, 209],
-  "list-size": [124, 148], polar: [60, -111], comparison: [267, 72],
-  "first-latency": [-137, -202], "frame-latency": [5, -242],
-  throughput: [157, -233], handshake: [282, -144], backpressure: [280, -42],
+  scl: [-38, 26], sc: [-259, -67], crc: [-248, 134], paths: [-71, 215],
+  "list-size": [128, 162], polar: [67, -120], comparison: [275, 82],
+  "first-latency": [-164, -201], "frame-latency": [-8, -249],
+  throughput: [156, -240], handshake: [295, -158], backpressure: [302, -44],
 };
 
-export function radialLayout(graph, center) {
+export function labelWidth(label) {
+  // 英文与中文混排时按近似字宽预留内边距，绘制和排布使用同一尺寸。
+  const units = [...label].reduce((total, c) => total + (c.charCodeAt(0) > 127 ? 1 : .56), 0);
+  return Math.min(168, Math.round(units * 15 + 30));
+}
+
+export function radialLayout(graph, center, aspect = 1) {
   if (center === "scl" && graph.nodes.length === Object.keys(intro).length &&
       graph.nodes.every((n) => Object.hasOwn(intro, n.id))) {
     return Object.fromEntries(graph.nodes.map(({id}) => [id, {x: intro[id][0], y: intro[id][1]}]));
@@ -104,11 +110,12 @@ export function radialLayout(graph, center) {
     return {id, children, weight: Math.max(2, children.length)};
   });
   const sum = branches.reduce((n, b) => n + b.weight, 0);
-  const radius = Math.max(183, sum * 10);
+  const radius = Math.max(191, sum * 10);
+  const stretch = Math.min(1.5, Math.max(1, aspect));
   function place(id, angle, distance) {
-    pos[id] = {x: distance * Math.cos(angle), y: distance * Math.sin(angle)};
+    pos[id] = {x: distance * Math.cos(angle) * stretch, y: distance * Math.sin(angle)};
   }
-  let start = -Math.PI / 2;
+  let start = inner.length === 2 && graph.nodes.length === 3 ? -Math.PI / 4 : -Math.PI / 2;
   for (const {id, children, weight} of branches) {
     const arc = 2 * Math.PI * weight / sum;
     const mid = start + arc / 2;
@@ -119,6 +126,21 @@ export function radialLayout(graph, center) {
       place(child, mid + offset, radius + 155);
     });
     start += arc;
+  }
+  // 显示文档来源时，同一扇区可能挤入多条长标签。只向外让开，保证处理过的标签不再重叠。
+  const placed = inner.map((id) => ({...pos[id], w: 90, h: 90}));
+  const outer = graph.nodes.filter((n) => n.id !== center && !inner.includes(n.id));
+  outer.sort((a, b) => Math.abs(pos[a.id].y) - Math.abs(pos[b.id].y));
+  for (const node of outer) {
+    const p = pos[node.id];
+    const w = labelWidth(node.label);
+    const sign = p.y < 0 ? -1 : 1;
+    let obstacle;
+    while ((obstacle = placed.find((q) => Math.abs(q.x - p.x) < (q.w + w) / 2 + 8 &&
+        Math.abs(q.y - p.y) < (q.h + 39) / 2 + 8))) {
+      p.y = obstacle.y + sign * ((obstacle.h + 39) / 2 + 9);
+    }
+    placed.push({...p, w, h: 39});
   }
   return pos;
 }

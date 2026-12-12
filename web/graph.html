@@ -4,16 +4,29 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'">
-  <meta name="theme-color" content="#f4f7fb">
+  <meta name="theme-color" content="#f5f7fb">
   <title>AI 知识图谱 · StudyLens</title>
   <meta name="description" content="探索通信与 FPGA 笔记中的概念、关系及对应的原文依据。">
   <link rel="stylesheet" href="assets/assistant.css">
   <!-- 使用库识别的样式表 id，避免它另行注入行内样式。 -->
-  <link rel="stylesheet" href="assets/graph.css" id="__________cytoscape_stylesheet">
+  <link rel="stylesheet" href="assets/graph.css?v=2" id="__________cytoscape_stylesheet">
   <link rel="icon" href="data:,">
 </head>
 <body>
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M5 17H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H11l-6 4zM7 9h10M7 13h6"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 15v-4m4 4V7m4 8v-2"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.8 14.1A9 9 0 0 1 9.9 3.2 9 9 0 1 0 20.8 14.1Z"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 12h8m-8 4h6"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="m10 14 4-4m-3-3 2.5-2.5a4.25 4.25 0 0 1 6 6L17 13m-4 4-2.5 2.5a4.25 4.25 0 0 1-6-6L7 11"/></symbol>
+    <symbol id="i-focus" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.3"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12q10-15 20 0-10 15-20 0z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-hide" viewBox="0 0 24 24"><path d="M3 3l18 18M9 5a10 10 0 0 1 13 7l-2.5 3.5M6 6.5 2 12q6 10 15 6M10 10a3 3 0 0 0 4 4"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M10 3c1 7 2 8 8 9-6 1-7 2-8 9-1-7-2-8-8-9 6-1 7-2 8-9ZM19 2v6m-3-3h6"/></symbol>
     <symbol id="i-export" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
     <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></symbol>
     <symbol id="i-fit" viewBox="0 0 24 24"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m8 0h4v-4"/><circle cx="12" cy="12" r="3"/></symbol>
@@ -26,29 +39,41 @@
     <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
   </svg>
   <header class="top"><div class="shell">
-    <a class="brand" href="./"><span class="mark" aria-hidden="true">SL</span>StudyLens</a>
-    <nav class="entrances" aria-label="主入口">
-      <a href="./">查笔记</a>
-      <a href="assistant.html">通信实验助手</a>
-      <a class="assistant-entry" href="graph.html" aria-current="page">AI 知识图谱</a>
-      <a href="checkup.html">问答体检台</a>
+    <a class="brand" href="./">
+      <svg class="logo" viewBox="0 0 38 38" aria-hidden="true">
+        <defs><linearGradient id="brand-blue" x2=".9" y2="1"><stop stop-color="#5789ff"/><stop offset="1" stop-color="#4349d8"/></linearGradient></defs>
+        <rect width="38" height="38" rx="11" fill="url(#brand-blue)" stroke="none"/>
+        <circle cx="17.5" cy="17" r="9.5" stroke="white" stroke-width="2.6"/>
+        <path d="m24.5 24 5 5" stroke="white" stroke-width="3.2"/>
+        <path d="m12 19 4-4 3.5 3 4-5" stroke="#b5ffea" stroke-width="2"/>
+      </svg>
+      <span>Study<b>Lens</b></span>
+    </a>
+    <nav class="main-nav" aria-label="主入口">
+      <a href="./"><svg><use href="#i-book"/></svg>查笔记</a>
+      <a href="assistant.html"><svg><use href="#i-chat"/></svg>通信实验助手</a>
+      <a href="graph.html" aria-current="page"><svg><use href="#i-graph"/></svg>AI 知识图谱</a>
+      <a href="checkup.html"><svg><use href="#i-chart"/></svg>问答体检台</a>
     </nav>
+    <div class="utilities">
+      <button id="help" aria-label="使用说明" class="plain" disabled><svg><use href="#i-help"/></svg><span>使用说明</span></button>
+      <button id="theme" class="icon-button" aria-label="切换到深色模式" title="切换到深色模式" disabled><svg><use href="#i-moon"/></svg></button>
+    </div>
   </div></header>
   <main class="shell">
     <div class="titlebar">
-      <div>
+      <div class="summary">
         <h1>AI 知识图谱</h1>
         <p id="stats" role="status">正在读取通信与 FPGA 笔记…</p>
       </div>
       <div class="actions">
-        <button id="help" aria-label="使用说明" class="plain" disabled><svg><use href="#i-help"/></svg><span>使用说明</span></button>
         <div class="export">
           <button id="export" class="primary" aria-expanded="false" aria-controls="downloads" disabled>
             <svg><use href="#i-export"/></svg>导出图谱<svg><use href="#i-down"/></svg>
           </button>
           <div id="downloads" class="popup" hidden>
-            <button id="png">当前图谱 · PNG</button>
-            <button id="json">完整数据 · JSON</button>
+            <button id="png">当前图谱 <b>PNG</b></button>
+            <button id="json">完整数据 <b>JSON</b></button>
           </div>
         </div>
       </div>
@@ -58,7 +83,7 @@
       <aside id="sidebar" aria-label="筛选条件">
         <div class="heading"><h2><svg><use href="#i-book"/></svg>资料来源</h2><button class="link" id="all-docs">全选</button></div>
         <div id="documents"></div>
-        <div class="heading"><h2><svg><use href="#i-graph"/></svg>节点类型</h2><button class="link" id="all-types">重置</button></div>
+        <div class="heading"><h2><svg><use href="#i-layers"/></svg>节点类型</h2><button class="link" id="all-types">重置</button></div>
         <div id="types"></div>
       </aside>
       <section class="stage" aria-label="交互画布">
@@ -66,12 +91,13 @@
           <div class="search-bar">
             <svg><use href="#i-search"/></svg>
             <input id="search" type="search" placeholder="搜索知识点或别名" aria-label="搜索知识点或别名" autocomplete="off" maxlength="100" aria-controls="results" aria-expanded="false">
+            <kbd>/</kbd>
             <div class="popup" id="results" hidden></div>
           </div>
           <button id="filter" class="tool" aria-label="筛选资料与节点类型"><svg><use href="#i-filter"/></svg></button>
           <div class="modes" role="group" aria-label="显示范围">
-            <button id="focus" aria-pressed="true">聚焦</button>
-            <button id="overview" aria-pressed="false">全图</button>
+            <button id="focus" aria-pressed="true"><svg><use href="#i-focus"/></svg>聚焦</button>
+            <button id="overview" aria-pressed="false"><svg><use href="#i-graph"/></svg>全图</button>
           </div>
         </div>
         <div id="network" role="img" aria-label="可缩放的知识网络，也可以通过搜索和关联知识按钮浏览。"></div>
@@ -87,7 +113,12 @@
           <button id="full" class="tool" aria-label="全屏" title="全屏"><svg><use href="#i-full"/></svg></button>
         </div>
       </section>
-      <aside id="inspector" aria-label="知识详情" aria-live="polite"></aside>
+      <aside id="details" aria-label="知识详情">
+        <div id="inspector" aria-live="polite"></div>
+        <div class="ask-bar">
+          <a id="ask" class="ask-link" href="assistant.html"><svg><use href="#i-spark"/></svg>去通信实验助手提问<svg><use href="#i-arrow"/></svg></a>
+        </div>
+      </aside>
       <dialog id="filters" aria-label="图谱筛选">
         <div id="filter-content"></div>
         <button id="done" class="primary">完成</button>
@@ -100,7 +131,8 @@
     <dialog id="guide" aria-labelledby="guide-title">
       <header class="dialog-head row"><h2 id="guide-title">如何探索图谱</h2><button class="subtle compact" id="close-guide" autofocus>关闭</button></header>
       <div class="instructions">
-        <p><b>从一个概念开始</b>　搜索名称或别名，按回车定位。聚焦视图展示两层关联，手机窄屏只展示直接关联。切到全图可以查看筛选范围内的所有节点。</p>
+        <p><b>从一个概念开始</b>　按 / 或点击搜索框，输入名称或别名，按回车定位。聚焦时圆形表示当前知识点和直接关联，圆角方框表示第二层关联。手机窄屏只展示直接关联。</p>
+        <p><b>浏览全图</b>　全图显示筛选范围内的所有节点。标签密集时，放大画布或将鼠标移到节点上即可查看名称。右上角的月亮和太阳可以切换深浅模式。</p>
         <p><b>顺着连线查证</b>　点节点读解释，点箭头或关联列表中的关系读依据。点击引句可跳到对应原文。灰色文档节点按出处生成，默认隐藏。</p>
         <p><b>调整画布</b>　拖动节点或空白处，滚轮或双指缩放。重置布局可恢复初始位置。PNG 保存当前图中所有节点，JSON 包含完整图谱和九篇公开原文。</p>
         <p><b>资料范围</b>　图谱由 AI 从公开笔记提取，经逐条核对后发布。浏览时无需密钥。转到通信实验助手只会预填问题。</p>
@@ -108,6 +140,6 @@
     </dialog>
   </main>
   <script src="assets/vendor/cytoscape-3.35.1.min.js"></script>
-  <script type="module" src="assets/graph.js"></script>
+  <script type="module" src="assets/graph.js?v=2"></script>
 </body>
 </html>

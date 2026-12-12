@@ -1,53 +1,83 @@
-import {radialLayout} from "./graph-core.js";
+import {labelWidth, radialLayout} from "./graph-core.js?v=2";
 
-// 画布颜色取自侧栏图例。聚焦模式只对直接关系常显文字，避免二跳标签压住节点。
-const style = [
-  {selector: "*", style: {"font-family": '"Segoe UI","Microsoft YaHei",sans-serif', "overlay-opacity": 0}},
-  {selector: "node", style: {
-    "label": "data(label)", "color": "#344e71", "font-size": 15, "font-weight": 600,
-    "width": "data(size)", "height": "data(size)", "background-color": "data(color)",
-    "border-width": 2, "border-color": "#fff", "text-margin-y": -5,
-    "text-background-color": "#f9fbff", "text-background-opacity": .9, "text-background-padding": 2,
-    "text-wrap": "wrap", "text-max-width": 126, "text-overflow-wrap": "anywhere",
-    "underlay-opacity": .11, "underlay-color": "data(color)", "underlay-padding": 4, "underlay-shape": "ellipse",
-  }},
-  {selector: "node.far", style: {"opacity": .72}},
-  {selector: "node.main", style: {
-    "text-valign": "center", "text-margin-y": 0, "text-background-opacity": 0,
-    "font-size": 16, "font-weight": 700, "text-max-width": 84, "line-height": 1.17,
-    "background-color": "data(tint)", "color": "data(ink)", "border-color": "data(color)",
-    "border-width": 2.2, "underlay-padding": 5,
-  }},
-  {selector: "node.center", style: {
-    "background-color": "data(color)", "color": "#fff", "border-color": "#fff",
-    "border-width": 3, "underlay-padding": 12, "underlay-opacity": .18, "font-size": 20, "text-max-width": 94,
-  }},
-  {selector: "node.overview", style: {"font-size": 23, "text-max-width": 214}},
-  {selector: "node.long", style: {"font-size": 13, "text-max-width": 80}},
-  {selector: "node.selected", style: {
-    "underlay-padding": 9, "underlay-opacity": .28, "font-weight": 700, "color": "data(ink)",
-  }},
-  {selector: "edge", style: {
-    "curve-style": "bezier", "width": 1.65, "line-color": "#b5c6de", "target-arrow-color": "#a5b8d4",
-    "target-arrow-shape": "triangle", "arrow-scale": .94, "line-cap": "round",
-    "text-background-color": "#fff", "text-background-opacity": .96, "text-background-padding": 3,
-    "text-background-shape": "roundrectangle", "font-size": 14, "font-weight": 600,
-    "color": "#415b81", "text-events": "yes", "text-wrap": "wrap", "text-max-width": 96,
-  }},
-  {selector: "edge.direct", style: {
-    "width": 2.4, "line-color": "#7f9fd2", "target-arrow-color": "#6a8fc9", "label": "data(relation)",
-  }},
-  {selector: "edge.cites", style: {"line-style": "dashed"}},
-  {selector: "edge.highlight,edge.hover", style: {
-    "label": "data(relation)", "line-color": "#235bcc", "target-arrow-color": "#235bcc",
-    "color": "#1449ae", "width": 3.3, "z-index": 9, "text-border-color": "#adcbff",
-    "text-border-width": 1, "text-border-opacity": 1,
-  }},
-  {selector: "node.hover", style: {"underlay-opacity": .26, "opacity": 1}},
-];
+// 节点色取自左侧图例。画布上的深浅主题需要单独更新，CSS 不会改变 Canvas 内的文字。
+function graphStyle() {
+  const dark = document.documentElement.classList.contains("dark");
+  const paper = dark ? "#202c46" : "#ffffff";
+  const line = dark ? "#4c628a" : "#bccbe3";
+  const active = dark ? "#a4b9ff" : "#455ade";
+  return [
+    {selector: "*", style: {"font-family": '"Segoe UI","Microsoft YaHei",sans-serif', "overlay-opacity": 0}},
+    {selector: "node", style: {
+      "label": "data(label)", "color": dark ? "#e3ebff" : "#304466", "font-size": 16, "font-weight": 600,
+      "width": "data(size)", "height": "data(size)", "background-color": "data(color)",
+      "border-width": 2, "border-color": paper, "text-margin-y": -5,
+      "text-background-color": dark ? "#17233c" : "#f6f9ff", "text-background-opacity": .9, "text-background-padding": 2,
+      "text-wrap": "wrap", "text-max-width": 150, "text-overflow-wrap": "anywhere",
+      "underlay-opacity": .12, "underlay-color": "data(color)", "underlay-padding": 5, "underlay-shape": "ellipse",
+    }},
+    {selector: "node.far", style: {"opacity": .75}},
+    {selector: "node.main,node.outer", style: {
+      "text-valign": "center", "text-margin-y": 0, "text-background-opacity": 0,
+      "color": "data(ink)", "border-color": "data(color)", "background-color": "data(tint)",
+    }},
+    {selector: "node.outer", style: {
+      "shape": "roundrectangle", "width": "data(labelWidth)", "height": 39,
+      "font-size": 15, "border-width": 1.2, "border-opacity": .65, "underlay-opacity": 0, "opacity": 1,
+    }},
+    {selector: "node.main", style: {
+      "font-size": 16, "font-weight": 700, "text-max-width": 86, "line-height": 1.2,
+      "background-fill": "linear-gradient", "background-gradient-direction": "to-bottom-right",
+      "background-gradient-stop-colors": n => [paper, n.data("tint")],
+      "border-width": 2, "underlay-padding": 5,
+    }},
+    {selector: "node.center", style: {
+      "background-gradient-stop-colors": n => [n.data("color"), n.data("deep")],
+      "color": "#fff", "border-color": paper, "border-width": 3, "underlay-padding": 13,
+      "underlay-opacity": .19, "font-size": 21, "text-max-width": 96,
+      "outline-width": 1.5, "outline-color": "data(color)", "outline-offset": 10, "outline-opacity": .35,
+    }},
+    {selector: "node.long", style: {"font-size": 13, "text-max-width": 82}},
+    {selector: "node.center.long", style: {"font-size": 16, "text-max-width": 101}},
+    {selector: "node.overview", style: {"font-size": 29, "text-max-width": 255}},
+    // 全图缩小时优先展示枢纽和当前概念附近的标签，放大后自动展开其余标签。
+    {selector: "node.overview.leaf.far", style: {"min-zoomed-font-size": 12}},
+    {selector: "node.overview.hub", style: {"font-size": 36, "opacity": 1}},
+    {selector: "node.overview.selected,node.overview.hover", style: {
+      "underlay-padding": 10, "underlay-opacity": .3, "font-weight": 700, "color": "data(ink)",
+      "min-zoomed-font-size": 0, "font-size": 40, "z-index": 10,
+    }},
+    {selector: "edge", style: {
+      "curve-style": "bezier", "width": 1.65, "line-color": line, "target-arrow-color": line,
+      "target-arrow-shape": "triangle", "arrow-scale": .94, "line-cap": "round",
+      "text-background-color": paper, "text-background-opacity": 1, "text-background-padding": 4,
+      "text-background-shape": "roundrectangle", "text-border-opacity": 1, "text-border-width": 1,
+      "text-border-color": dark ? "#3f5173" : "#dce5f3", "font-size": 14, "font-weight": 600,
+      "color": dark ? "#ccd9f7" : "#405375", "text-events": "yes", "line-height": 1.2,
+      "text-wrap": "wrap", "text-max-width": 90,
+    }},
+    {selector: "edge.direct", style: {
+      "width": 2.3, "line-color": "#859fdb", "target-arrow-color": "#7896da", "label": "data(relation)",
+      "curve-style": "unbundled-bezier", "control-point-distances": 16, "control-point-weights": .5,
+    }},
+    {selector: "edge.cites", style: {"line-style": "dashed"}},
+    {selector: "edge.highlight,edge.hover", style: {
+      "label": "data(relation)", "line-color": active, "target-arrow-color": active,
+      "color": active, "width": 3.3, "z-index": 9, "text-border-color": active,
+    }},
+    {selector: "node.hover", style: {"underlay-opacity": .27, "opacity": 1}},
+    {selector: "node.outer.hover", style: {"underlay-opacity": 0, "border-width": 2}},
+  ];
+}
+
+// 只在词组边界断行，避免“信息吞 / 吐量”等不自然的切分。
+function splitRelation(text) {
+  if (text.length < 5) return text;
+  return text.replace(/^(据此|列为|按公式|完成后|通过后|借助报告|可优先|可能|比较|安排|核对|传输|同步|检查|记录|评估|提供)/, "$1\n");
+}
 
 export function createView(container, palette, onNode, onEdge, onZoom) {
-  const cy = window.cytoscape({container, style, layout: {name: "preset"},
+  const cy = window.cytoscape({container, style: graphStyle(), layout: {name: "preset"},
     autounselectify: true, boxSelectionEnabled: false, minZoom: .04, maxZoom: 5});
   let initialZoom = 1;
   cy.on("tap", "node", (e) => onNode(e.target.id()));
@@ -86,7 +116,8 @@ export function createView(container, palette, onNode, onEdge, onZoom) {
   }
 
   function draw(graph, id, focused) {
-    const positions = focused ? radialLayout(graph, id) : {};
+    const aspect = (cy.width() - 48) / Math.max(1, cy.height() - 148);
+    const positions = focused ? radialLayout(graph, id, aspect) : {};
     const degree = new Map(graph.nodes.map((n) => [n.id, 0]));
     const direct = new Set();
     const edges = graph.edges.map(({source, target, relation, id: key}) => {
@@ -94,21 +125,26 @@ export function createView(container, palette, onNode, onEdge, onZoom) {
       degree.set(target, degree.get(target) + 1);
       const near = source === id || target === id;
       if (near) direct.add(source === id ? target : source);
-      return {data: {source, target, relation, id: key}, classes:
+      return {data: {source, target, relation: splitRelation(relation), id: key}, classes:
         (near && focused ? "direct " : "") + (source.startsWith("doc-") ? "cites" : "")};
     });
     const nodes = graph.nodes.map((n) => {
       const main = focused && (n.id === id || direct.has(n.id));
-      const size = main ? (n.id === id ? 114 : 87) : 27 + Math.min(degree.get(n.id), 7) * 4;
-      let classes = main ? (n.id === id ? "main center" : "main") : focused ? "" : "overview";
+      const size = main ? (n.id === id ? 114 : 90) : 27 + Math.min(degree.get(n.id), 7) * 5;
+      let classes = main ? (n.id === id ? "main center" : "main") : focused ? "outer" : "overview";
+      if (degree.get(n.id) <= 2 && graph.nodes.length > 20) classes += " leaf";
+      if (degree.get(n.id) >= 4) classes += " hub";
       let label = n.label;
       if (main && label.length > 8) {
         classes += " long";
-        label = label.replace(" ", "\n").replace("AXI4-Stream", "AXI4-\nStream");
+        label = label.replace(" ", "\n");
+      } else if (main && label.includes(" ") && labelWidth(label) > 98 && n.id === id) {
+        label = label.replace(" ", "\n");
       } else if (main && /^[\u4e00-\u9fa5]{5,}$/.test(label)) {
         label = label.replace(/(吞吐量|帧间隔|信息位数|寄存器链|延时|公式|实验|路径|信号)$/, "\n$1");
       }
-      return {data: {id: n.id, label, size, ...palette[n.type]}, classes, position: positions[n.id]};
+      return {data: {id: n.id, type: n.type, label, size, labelWidth: labelWidth(n.label), ...palette[n.type]},
+        classes, position: positions[n.id]};
     });
     cy.batch(() => {
       cy.elements().remove();
@@ -131,9 +167,14 @@ export function createView(container, palette, onNode, onEdge, onZoom) {
   }
   return {
     draw, select,
+    recolor() {
+      cy.batch(() => cy.nodes().forEach((n) => n.data(palette[n.data("type")])));
+      cy.style(graphStyle());
+    },
     zoom(factor) {
       cy.zoom({level: cy.zoom() * factor, renderedPosition: {x: cy.width() / 2, y: cy.height() / 2}});
     },
-    png: () => cy.png({output: "blob", full: true, maxWidth: 3200, maxHeight: 2600, bg: "#f9fbff"}),
+    png: () => cy.png({output: "blob", full: true, maxWidth: 3200, maxHeight: 2600,
+      bg: getComputedStyle(container).getPropertyValue("--canvas").trim()}),
   };
 }

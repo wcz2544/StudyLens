@@ -1,12 +1,34 @@
 import {el, openDocument} from "./source.js";
-import {types, defaultTypes, withSources, filterGraph, searchNodes, neighborhood, related} from "./graph-core.js";
-import {createView} from "./graph-view.js";
+import {types, defaultTypes, withSources, filterGraph, searchNodes, neighborhood, related} from "./graph-core.js?v=2";
+import {createView} from "./graph-view.js?v=2";
 
 const $ = (id) => document.getElementById(id);
 const sidebar = $("sidebar");
 const inspector = $("inspector");
 const workspace = $("workspace");
 const search = $("search");
+
+function icon(name) {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  const use = document.createElementNS(ns, "use");
+  use.setAttribute("href", "#i-" + name);
+  svg.setAttribute("aria-hidden", "true");
+  svg.append(use);
+  return svg;
+}
+
+// 无法写入浏览器偏好时，仍允许在当前页面切换主题。
+function setTheme(dark) {
+  document.documentElement.classList.toggle("dark", dark);
+  const title = dark ? "切换到浅色模式" : "切换到深色模式";
+  $("theme").title = title;
+  $("theme").setAttribute("aria-label", title);
+  $("theme").replaceChildren(icon(dark ? "sun" : "moon"));
+  document.querySelector('meta[name="theme-color"]').content = dark ? "#111729" : "#f5f7fb";
+}
+const themeKey = "studylens.graph.theme";
+try { setTheme(localStorage.getItem(themeKey) === "dark"); } catch { setTheme(false); }
 
 function button(label, cls, action) {
   const item = el("button", cls, label);
@@ -63,7 +85,14 @@ function init(data) {
   moveFilters();
   compact.addEventListener("change", moveFilters);
   workspace.hidden = false;
-  $("stats").textContent = data.documents.length + " 篇资料 · " + data.nodes.length + " 个知识点 · " + data.edges.length + " 条关系";
+  $("stats").replaceChildren();
+  for (const [name, count, unit] of [
+    ["book", docs.size, "篇资料"], ["layers", data.nodes.length, "个知识点"], ["link", data.edges.length, "条关系"],
+  ]) {
+    const item = el("span");
+    item.append(icon(name), el("b", "", count), unit);
+    $("stats").append(item);
+  }
   for (const doc of docs.values()) {
     const label = el("label");
     const check = el("input");
@@ -75,7 +104,7 @@ function init(data) {
       applyFilters();
     });
     label.title = doc.title;
-    label.append(check, nodes.get("doc-" + doc.id).label);
+    label.append(icon("file"), nodes.get("doc-" + doc.id).label, check);
     $("documents").append(label);
   }
   for (const [key, label] of Object.entries(types)) {
@@ -85,16 +114,29 @@ function init(data) {
       applyFilters();
     });
     item.dataset.type = key;
-    item.append(dot(key), label, el("span"));
+    item.append(dot(key), label, el("span", "type-count"), icon("eye"));
     $("types").append(item);
-    const css = getComputedStyle(item);
-    const color = (name) => css.getPropertyValue("--" + name).trim();
-    palette[key] = {color: color("dot"), tint: color("tint"), ink: color("text")};
   }
 
+  function readColors() {
+    for (const item of $("types").children) {
+      const css = getComputedStyle(item);
+      const color = (name) => css.getPropertyValue("--" + name).trim();
+      palette[item.dataset.type] = {color: color("dot"), tint: color("tint"), ink: color("text"), deep: color("deep")};
+    }
+  }
+  readColors();
   const view = createView($("network"), palette, choose, showEdge, (percent) => {
     $("scale").textContent = percent + "%";
   });
+  $("theme").onclick = () => {
+    const dark = !document.documentElement.classList.contains("dark");
+    setTheme(dark);
+    readColors();
+    view.recolor();
+    try { localStorage.setItem(themeKey, dark ? "dark" : "light"); } catch { /* 仅当前页面 */ }
+  };
+  $("theme").disabled = false;
 
   function applyFilters(initial = false) {
     for (const check of $("documents").querySelectorAll("input")) check.checked = sources.has(check.value);
@@ -103,15 +145,19 @@ function init(data) {
     const available = filterGraph(all, sources, new Set(Object.keys(types)));
     for (const item of $("types").children) {
       const type = item.dataset.type;
-      item.setAttribute("aria-pressed", String(categories.has(type)));
-      item.lastChild.textContent = available.nodes.filter((n) => n.type === type).length;
+      const enabled = categories.has(type);
+      item.setAttribute("aria-pressed", String(enabled));
+      item.title = (enabled ? "隐藏" : "显示") + types[type];
+      item.querySelector("use").setAttribute("href", enabled ? "#i-eye" : "#i-hide");
+      item.querySelector(".type-count").textContent = available.nodes.filter((n) => n.type === type).length;
     }
     filtered = filterGraph(all, sources, categories);
     // 切换资料后优先选择有邻居的概念，避免聚焦在筛选产生的孤点上。
-    if (!filtered.nodes.some((n) => n.id === current)) {
+    if (!filtered.nodes.some((n) => n.id === current) ||
+        (!initial && filtered.edges.length && !related(filtered.edges, current).length)) {
       current = filtered.edges[0]?.source || filtered.nodes[0]?.id;
     }
-    if (!initial) focused = false;
+    if (!initial && !filtered.edges.length) focused = false;
     popover(search, $("results"), false);
     render();
   }
@@ -122,6 +168,7 @@ function init(data) {
     $("overview").setAttribute("aria-pressed", String(!focused));
     $("visible-count").textContent = visible.nodes.length + " 节点 · " + visible.edges.length + " 连线";
     $("empty").hidden = Boolean(current);
+    $("ask").parentElement.hidden = !current;
     for (const id of ["png", "focus", "overview", "minus", "plus", "fit"]) $(id).disabled = !current;
     view.draw(visible, current, focused);
     if (current) showNode();
@@ -137,17 +184,17 @@ function init(data) {
     }
   }
 
-  function group(name, count) {
+  function group(name, count, symbol) {
     const section = el("section", "group");
-    const title = el("h3", "", name);
-    title.append(el("span", "", count));
+    const title = el("h3");
+    title.append(icon(symbol), name, el("span", "", count));
     section.append(title);
     inspector.append(section);
     return section;
   }
 
   function showEvidence(record, question) {
-    const section = group("原文出处", record.evidence.length);
+    const section = group("原文出处", record.evidence.length, "book");
     for (const ref of record.evidence) {
       const doc = docs.get(ref.doc);
       const link = button("", "citation", () => {
@@ -155,15 +202,13 @@ function init(data) {
           {startLine: ref.line, endLine: ref.line, quote: ref.quote});
       });
       const head = el("div", "citation-head");
-      head.append(el("span", "", doc.name), el("span", "", "第 " + ref.line + " 行"));
+      head.append(icon("file"), el("span", "", doc.name), el("span", "", "第 " + ref.line + " 行"));
       const foot = el("div", "citation-head");
       foot.append(el("small", "", ref.section), el("b", "", "查看原文 ↗"));
       link.append(head, el("p", "", ref.quote), foot);
       section.append(link);
     }
-    const ask = el("a", "ask-link secondary", "去通信实验助手提问 →");
-    ask.href = "assistant.html#question=" + encodeURIComponent(question);
-    inspector.append(ask);
+    $("ask").href = "assistant.html#question=" + encodeURIComponent(question);
     inspector.scrollTop = 0;
     if (matchMedia("(max-width: 780px)").matches && inspector.getBoundingClientRect().top < 0) {
       inspector.scrollIntoView({block: "start"});
@@ -181,21 +226,39 @@ function init(data) {
     const n = nodes.get(current);
     history.replaceState(null, "", "#" + (n.type === "document" ? encodeURIComponent(n.id) : n.id));
     const heading = el("div", "detail-heading");
-    const badge = el("span", "kind", types[n.type]);
+    const badge = el("span", "kind");
+    badge.append(dot(n.type), types[n.type]);
     badge.dataset.type = n.type;
-    heading.append(el("h2", "", "知识点详情"), badge);
+    const title = el("h2");
+    title.append(icon("info"), "知识点详情");
+    heading.append(title, badge);
     const top = el("div", "detail-top");
-    top.append(el("h3", "", n.label));
+    const jump = button("查看出处", "link jump", () => {
+      const first = inspector.querySelector(".citation");
+      first.focus({preventScroll: true});
+      first.parentElement.scrollIntoView({block: "start"});
+    });
+    jump.append(icon("down"));
+    top.append(el("h3", "", n.label), jump);
     inspector.replaceChildren(heading, top);
     const aliases = n.aliases.filter((s) => !n.label.toLowerCase().includes(s.toLowerCase()));
-    if (aliases.length) inspector.append(el("p", "aliases", aliases.join(" · ")));
+    if (aliases.length) {
+      const names = el("p", "aliases");
+      names.append(...aliases.map((name) => el("span", "", name)));
+      inspector.append(names);
+    }
     inspector.append(el("p", "description", n.description));
     const neighbors = related(filtered.edges, current);
-    const connections = group("关联知识", neighbors.length);
+    const connections = group("关联知识", neighbors.length, "graph");
     for (const {edge, other} of neighbors) {
       const row = el("div", "related");
       const forward = edge.source === current;
-      const relation = button(forward ? edge.relation + " →" : "← " + edge.relation, "relation", () => showEdge(edge.id));
+      const relation = button(edge.relation, "relation", () => showEdge(edge.id));
+      if (forward) relation.append(icon("arrow"));
+      else {
+        relation.prepend(icon("arrow"));
+        relation.classList.add("incoming");
+      }
       relation.title = "查看关系依据";
       relation.setAttribute("aria-label", [nodes.get(edge.source).label, edge.relation, nodes.get(edge.target).label, "查看依据"].join(" "));
       row.append(nodeButton(other), relation);
@@ -210,9 +273,13 @@ function init(data) {
     if (!edge) return;
     view.select(current, id);
     const heading = el("div", "detail-heading");
-    heading.append(el("h2", "", "关系依据"), button("返回知识点", "link", () => choose(current)));
+    const title = el("h2");
+    title.append(icon("link"), "关系依据");
+    heading.append(title, button("返回知识点", "link", () => choose(current)));
     const flow = el("div", "edge-flow");
-    flow.append(nodeButton(edge.source), el("span", "kind", "↓ " + edge.relation), nodeButton(edge.target));
+    const relation = el("span", "kind");
+    relation.append(icon("arrow"), edge.relation);
+    flow.append(nodeButton(edge.source), relation, nodeButton(edge.target));
     inspector.replaceChildren(heading, flow, el("p", "description", edge.description));
     showEvidence(edge, nodes.get(edge.source).label + "和" + nodes.get(edge.target).label + "有什么关系？");
   }
@@ -295,7 +362,12 @@ function init(data) {
     if (!event.target.closest("#export")) popover($("export"), $("downloads"), false);
   });
   document.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape" || document.querySelector("dialog[open]")) return;
+    if (document.querySelector("dialog[open]")) return;
+    if (event.key === "/" && !event.ctrlKey && !event.altKey && !event.metaKey && event.target !== search) {
+      event.preventDefault();
+      search.focus();
+    }
+    if (event.key !== "Escape") return;
     if (results.hidden && !document.fullscreenElement) fullscreen(false);
     popover(search, results, false);
     popover($("export"), $("downloads"), false);

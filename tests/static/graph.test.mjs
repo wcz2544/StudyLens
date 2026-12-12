@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {
-  defaultTypes, filterGraph, neighborhood, radialLayout, related, searchNodes, withSources,
+  defaultTypes, filterGraph, labelWidth, neighborhood, radialLayout, related, searchNodes, withSources,
 } from "../../web/assets/graph-core.js";
 
 // 直接读取仓库里的公开图谱，Pages 在构建站点前就能执行这些检查。
@@ -85,6 +85,24 @@ test("每个聚焦视图均有完整、有限且互不重合的坐标，包括�
       assert.ok(points.every(({x, y}) => Number.isFinite(x) && Number.isFinite(y)), id);
       assert.equal(new Set(points.map(({x, y}) => [Math.round(x), Math.round(y)].join(","))).size,
         points.length, id);
+    }
+  }
+});
+
+test("展开文档来源时，二跳标签和圆形节点保留间距", () => {
+  for (const {id} of expanded.nodes) {
+    const focus = neighborhood(expanded, id);
+    const neighbors = new Set(related(focus.edges, id).map(({other}) => other));
+    const positions = radialLayout(focus, id);
+    const boxes = focus.nodes.map((node) => {
+      const size = node.id === id ? 114 : neighbors.has(node.id) ? 90 : 0;
+      return {...positions[node.id], w: size || labelWidth(node.label), h: size || 39, id: node.id};
+    });
+    for (const [i, a] of boxes.entries()) {
+      for (const b of boxes.slice(i + 1)) {
+        assert.ok(Math.abs(a.x - b.x) >= (a.w + b.w) / 2 || Math.abs(a.y - b.y) >= (a.h + b.h) / 2,
+          [id, a.id, b.id].join(" / "));
+      }
     }
   }
 });
