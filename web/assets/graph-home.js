@@ -1,8 +1,8 @@
 import {el, openDocument} from "./source.js";
 import {examples} from "./graph-examples.js";
 import {readGraphFile} from "./graph-files.js";
-import {requestGraph} from "./graph-request.js";
-import {listGraphs, saveGraph, getGraph, renameGraph, deleteGraph, importGraph} from "./graph-store.js?v=22";
+import {requestGraph} from "./graph-request.js?v=23";
+import {listGraphs, saveGraph, getGraph, renameGraph, deleteGraph, importGraph} from "./graph-store.js?v=23";
 
 const $ = (id) => document.getElementById(id);
 function message(id, text = "") {
@@ -65,6 +65,9 @@ export function startHome({icon, button, resource, openTemporary}) {
     link.append(cover(graph.preview, variant), head, el("p", "", counts.join(" · ")));
     item.append(link);
     if (graph.id) {
+      if (graph.mastered || graph.learning) {
+        link.append(el("p", "tile-progress", "已掌握 " + graph.mastered + " / " + graph.nodeCount + " · 学习中 " + graph.learning));
+      }
       const footer = el("div", "tile-footer");
       const actions = el("div", "tile-actions");
       actions.append(button("重命名", "", () => manage(graph, false)), button("删除", "", () => manage(graph, true)));

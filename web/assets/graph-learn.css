@@ -1,0 +1,158 @@
+/* 学习操作与内容编辑分组，详情滚动时保持入口可见。 */
+.study-actions, .study-run { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 9px; }
+.study-actions { padding: 15px 17px; border-bottom: 1px solid var(--line); background: var(--paper); }
+.study-actions button, .study-run button { padding: 9px 5px; white-space: nowrap; min-height: 39px; }
+.study-actions .action { background: var(--pale); border-color: transparent; color: var(--blue); box-shadow: none; }
+.study-actions .action:hover { border-color: var(--blue); }
+.study-actions button:disabled, #study-panel button:disabled { opacity: .5; cursor: default; }
+.study-status {
+  display: flex; width: 100%; background: var(--soft); padding: 3px;
+  border: 1px solid var(--line); border-radius: 10px; gap: 3px;
+}
+#inspector .study-status { margin-top: 13px; }
+.study-status button {
+  flex: 1; border-radius: 7px; padding: 5px 4px; color: var(--muted); font-size: 12px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap;
+}
+.study-status button::before { content: ""; border-radius: 50%; width: 7px; height: 7px; background: var(--faint); }
+.study-status button[value=learning]::before, .study-track .learning { background: #f0ad43; }
+.study-status button[value=mastered]::before, .study-track .mastered { background: #16b386; }
+.study-status button:hover { color: var(--blue); }
+.study-status button[aria-pressed=true] {
+  background: var(--paper); color: var(--ink); font-weight: 650; box-shadow: 0 1px 4px #0c203516;
+}
+#study-summary {
+  margin-top: 18px; text-align: left; width: 100%; padding: 13px; border-radius: 13px;
+  border: 1px solid var(--line); background: linear-gradient(130deg,var(--soft),var(--pale));
+}
+#study-summary svg { color: var(--blue); width: 16px; }
+#study-summary:hover { border-color: var(--blue); }
+@media (min-width: 1131px) {
+  #workspace > #sidebar { display: flex; flex-direction: column; overflow: hidden; padding-block: 16px; }
+  #study-summary { flex: none; margin-top: 12px; padding: 11px 13px; }
+  .scope-groups { overflow: auto; scrollbar-width: thin; flex: 1; }
+  .scope-groups #documents label, .scope-groups .type-key { min-height: clamp(28px, calc((100dvh - 440px) / 15), 38px); }
+  .scope-groups #documents { margin: 8px 0 12px; padding-bottom: 10px; }
+}
+.study-meter { display: grid; gap: 8px; }
+#study-summary .study-meter { margin-top: 9px; }
+.study-meter .row { color: var(--muted); font-size: 12px; gap: 3px; font-variant-numeric: tabular-nums; }
+.study-meter b { font-weight: 550; color: var(--body); }
+.study-track { border-radius: 5px; height: 6px; background: var(--line); display: flex; overflow: hidden; }
+.tile p.tile-progress { color: var(--blue); font-size: 12px; margin-top: -12px; }
+#lesson-review { font-size: 13px; color: var(--body); min-width: 0; }
+#lesson-review summary { cursor: pointer; }
+#lesson-data { padding: 10px; border-radius: 10px; max-height: 23dvh; overflow: auto; background: var(--soft); white-space: pre-wrap; overflow-wrap: anywhere; }
+#study-panel {
+  width: min(960px, calc(100% - 24px)); max-height: min(850px, calc(100dvh - 38px));
+  border-radius: 20px; overflow-wrap: anywhere;
+}
+#study-panel:has(.study-all) { max-width: 680px; }
+#study-panel .dialog-head { padding: 14px 22px; }
+#study-panel h2 { font-size: 18px; }
+#study-panel h2 svg { height: 21px; width: 21px; }
+#study-panel h3 { font-size: 16px; }
+#study-panel small, .study-hint { font-size: 12px; font-weight: 400; color: var(--muted); line-height: 1.75; }
+#study-error { padding: 10px 22px; color: #b12550; background: #fff2f5; }
+.dark #study-error { color: #ffadc4; background: #4a2439; }
+#study-panel :is(select, textarea, input) {
+  font: inherit; font-size: 14px; line-height: 1.65; color: var(--body); width: 100%; min-width: 0;
+  border: 1px solid var(--line); background: var(--field); border-radius: 10px; padding: 9px 11px; resize: vertical;
+}
+#study-panel :is(select, textarea, input):focus { border-color: var(--blue); outline: 3px solid var(--pale); }
+#study-panel select { text-overflow: ellipsis; cursor: pointer; }
+#study-panel textarea::placeholder { color: var(--muted); }
+.study-link { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; text-align: left; color: var(--blue); }
+.study-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.study-link svg { height: 15px; width: 15px; }
+.study-qa,.study-path { display: grid; grid-template-columns: 36% minmax(0,1fr); height: min(650px, calc(100dvh - 160px)); }
+.study-form,.study-output { padding: 22px; overflow: auto; scrollbar-width: thin; min-width: 0; overscroll-behavior: contain; }
+.study-form {
+  background: var(--soft); border-right: 1px solid var(--line); display: flex;
+  flex-direction: column; gap: 19px;
+}
+.study-field { display: grid; grid-template-columns: minmax(0,1fr); gap: 9px; }
+.study-field label { font-weight: 650; }
+.study-field label small { margin-left: 6px; }
+.study-output { scroll-margin-top: 70px; color: var(--body); }
+.study-output h3 { color: var(--ink); }
+.study-output > .row { margin-bottom: 14px; }
+.study-output .study-hint { margin: 12px 0; }
+.study-all { padding: 18px 24px; }
+.study-tools { display: grid; grid-template-columns: 1fr 130px; gap: 10px; margin: 18px 0 6px; }
+.study-list { overflow-y: auto; max-height: 56dvh; }
+.study-entry { display: grid; grid-template-columns: minmax(0,1fr) 250px; align-items: center; gap: 14px; padding: 12px 4px; }
+.study-entry + .study-entry { border-top: 1px solid var(--line); }
+.study-entry .study-link { font-size: 14px; color: var(--body); gap: 8px; }
+.study-entry .study-link:hover, .study-entry svg { color: var(--blue); }
+
+/* 问答中保留原文行号和本轮引用编号，图谱说明与文档片段使用不同标题。 */
+#qa-picked, #qa-presets, .qa-near { display: flex; flex-wrap: wrap; gap: 6px; }
+#qa-presets button, .qa-near button, .qa-chip {
+  border: 1px solid var(--line); border-radius: 8px; padding: 5px 9px; font-size: 12px;
+  color: var(--body); background: var(--field);
+}
+#qa-presets button:hover:not(:disabled), .qa-near button:hover { border-color: var(--blue); color: var(--blue); }
+.qa-chip { display: inline-flex; align-items: center; color: var(--text); background: var(--tint); border: 0; font-weight: 650; font-size: 13px; gap: 6px; }
+.qa-chip svg { width: 14px; height: 14px; }
+#study-panel .qa-chip:disabled { opacity: 1; }
+#study-panel #qa-add { color: var(--blue); font-size: 13px; }
+#qa-answer { background: linear-gradient(125deg,var(--pale),var(--soft)); border-radius: 14px; padding: 16px 18px; margin-bottom: 20px; }
+#qa-answer h3 { color: var(--blue); display: flex; align-items: center; gap: 7px; margin-bottom: 10px; }
+.qa-prose { line-height: 1.9; white-space: pre-wrap; }
+#qa-answer .study-hint { margin: 8px 0 0; }
+.qa-cited { display: grid; justify-items: start; gap: 6px; margin-top: 12px; }
+.qa-tabs { display: inline-flex; align-items: center; padding: 3px; background: var(--soft); border-radius: 9px; }
+.qa-tabs button { padding: 4px 9px; border-radius: 6px; font-size: 12px; color: var(--muted); }
+.qa-tabs button[aria-pressed=true] { color: var(--blue); background: var(--paper); font-weight: 650; box-shadow: var(--shadow); }
+.qa-map { margin: 14px 0 4px; padding: 10px 15px 15px; background: var(--soft); border-radius: 12px; }
+.qa-map strong { color: var(--ink); display: block; margin-top: 4px; }
+.qa-map p { margin-top: 4px; font-size: 13px; }
+.qa-near { margin-top: 10px; }
+.qa-near button { color: var(--blue); }
+.qa-source { padding: 15px 1px; font-size: 13px; }
+.qa-source + .qa-source { border-top: 1px solid var(--line); }
+.qa-meta { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
+.qa-meta span { border-radius: 6px; padding: 2px 7px; background: var(--pale); font-size: 12px; color: var(--blue); font-weight: 550; }
+.qa-source p { white-space: pre-wrap; line-height: 1.75; margin-top: 9px; }
+.qa-meta button { font-size: 12px; }
+.route-steps { padding: 0; margin: 14px 0; list-style: none; }
+.route-step { position: relative; padding: 1px 0 18px 42px; }
+.route-step:not(:last-child)::before { content: ""; position: absolute; left: 14px; top: 29px; bottom: 1px; width: 1px; background: var(--line); }
+.route-number {
+  position: absolute; left: 0; top: 0; border-radius: 50%; color: var(--blue); background: var(--pale);
+  display: grid; width: 29px; height: 29px; place-items: center; font-size: 13px; font-weight: 700;
+}
+[data-state=mastered] .route-number { background: #15976f; color: white; }
+[data-state=learning] .route-number { background: #ffe7b5; color: #844800; }
+.route-step .study-link { font-size: 16px; color: var(--ink); font-weight: 650; }
+.route-step .study-link:hover { color: var(--blue); }
+.route-step p { margin: 6px 0; line-height: 1.75; }
+.route-step .route-reason { color: var(--muted); font-size: 12px; }
+.route-step .route-check { color: var(--blue); background: var(--pale); border-radius: 9px; padding: 8px 10px; font-size: 13px; }
+.route-step .study-status { margin-top: 10px; max-width: 250px; }
+.study-next { background: var(--pale); color: var(--blue); width: 100%; padding: 10px 12px; border-radius: 10px; font-weight: 600; }
+.study-next:hover { box-shadow: inset 0 0 0 1px var(--blue); }
+
+@media (max-width: 780px) {
+  #details:has(#edit-bar:not([hidden])) .study-actions { order: -2; padding: 12px 16px; }
+  .study-actions { padding: 12px 16px; }
+}
+@media (max-width: 700px), (max-height: 500px) {
+  #study-panel { max-height: calc(100dvh - 20px); border-radius: 16px; }
+  #study-panel .dialog-head { padding: 10px 16px; }
+  .study-qa, .study-path { display: block; height: auto; }
+  .study-form, .study-output, .study-all { overflow: visible; padding: 16px; }
+  .study-form { border: 0; border-bottom: 1px solid var(--line); gap: 14px; }
+  .study-tools { grid-template-columns: 1fr 106px; }
+  .study-entry { grid-template-columns: 1fr; gap: 8px; }
+  .route-step { padding-left: 36px; }
+  .study-run button { min-height: 42px; }
+  .study-status button { min-height: 32px; }
+}
+@media (max-width: 390px) {
+  #qa-presets button,.qa-tabs button { padding: 5px 7px; }
+  .study-status button { font-size: 12px; gap: 3px; }
+  #qa-findings h3 { font-size: 14px; }
+  .route-step .study-status button::before { display: none; }
+}

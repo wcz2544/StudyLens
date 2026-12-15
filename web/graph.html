@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="assets/graph-home.css">
   <link rel="stylesheet" href="assets/graph-update.css">
   <link rel="stylesheet" href="assets/graph-edit.css">
+  <link rel="stylesheet" href="assets/graph-learn.css">
   <link rel="icon" href="data:,">
 </head>
 <body>
@@ -91,7 +92,7 @@
     <div class="studio">
       <div class="intro">
         <h1><span>AI</span> 知识图谱</h1>
-        <p>从资料或主题出发，探索知识之间的联系</p>
+        <p>连接知识点，带着问题读原文，规划自己的学习路径</p>
       </div>
       <section id="composer" aria-label="创建知识图谱">
         <div class="mode-row">
@@ -159,6 +160,7 @@
       <header class="dialog-head row"><h2 id="settings-title">模型配置</h2><button aria-label="关闭" class="icon-button" id="close-settings"><svg><use href="#i-close"/></svg></button></header>
       <div class="form-body">
         <div id="review"><label id="name-row">图谱名称<input id="map-name" maxlength="120"></label><p id="plan"></p></div>
+        <details id="lesson-review" hidden><summary>查看本次发送的数据</summary><pre id="lesson-data"></pre></details>
         <div class="model-pair">
           <label>模型服务商<select id="provider"></select></label>
           <label>模型名称<input id="model" maxlength="120" spellcheck="false" autocomplete="off"></label>
@@ -217,12 +219,15 @@
     <details id="remarks" hidden><summary></summary><ul></ul></details>
     <section id="workspace" aria-label="交互式知识图谱" hidden>
       <aside id="sidebar" aria-label="筛选条件">
+        <div class="scope-groups">
         <div class="heading" id="source-heading"><h2><svg><use href="#i-book"/></svg>资料来源</h2><button class="link" id="all-docs">全选</button></div>
         <div id="origin" hidden></div>
         <div id="documents"></div>
         <label id="unlinked" hidden><input type="checkbox" checked>显示无原文的补充内容</label>
         <div class="heading"><h2><svg><use href="#i-layers"/></svg>节点类型</h2><button class="link" id="all-types">重置</button></div>
         <div id="types"></div>
+        </div>
+        <button id="study-summary" aria-label="查看全部学习进度"></button>
       </aside>
       <section class="stage" aria-label="交互画布">
         <div class="toolbar">
@@ -252,6 +257,10 @@
         </div>
       </section>
       <aside id="details" aria-label="知识详情">
+        <div class="study-actions">
+          <button id="graph-ask" class="primary"><svg><use href="#i-chat"/></svg>图谱问答</button>
+          <button id="learn-path" class="action"><svg><use href="#i-compass"/></svg>学习路径</button>
+        </div>
         <div id="inspector" aria-live="polite"></div>
         <div id="edit-bar" hidden>
           <button id="modify" class="action"><svg><use href="#i-pen"/></svg><span>编辑知识点</span></button>
@@ -261,6 +270,14 @@
           <a id="ask" class="ask-link" href="assistant.html"><svg><use href="#i-spark"/></svg>去通信实验助手提问<svg><use href="#i-arrow"/></svg></a>
         </div>
       </aside>
+      <dialog id="study-panel" aria-labelledby="study-title">
+        <header class="dialog-head row">
+          <h2 id="study-title"></h2>
+          <button class="icon-button" id="study-close" aria-label="关闭"><svg><use href="#i-close"/></svg></button>
+        </header>
+        <p id="study-error" role="alert" hidden></p>
+        <div id="study-content"></div>
+      </dialog>
       <dialog id="filters" aria-label="图谱筛选">
         <div id="filter-content"></div>
         <button id="done" class="primary">完成</button>
@@ -280,10 +297,54 @@
       <div class="row"><button id="cancel-changes" class="subtle">取消</button><button id="apply-changes" class="primary"></button></div>
     </div>
   </dialog>
+  <template id="qa-template">
+    <section class="study-form">
+      <div class="study-field">
+        <div class="row"><b>提问范围</b><small id="qa-count"></small></div>
+        <div id="qa-picked"></div>
+        <select id="qa-add" aria-label="添加对比知识点"></select>
+      </div>
+      <div class="study-field">
+        <label for="qa-text">想了解什么？</label>
+        <textarea id="qa-text" rows="4" maxlength="500"></textarea>
+        <div id="qa-presets"></div>
+      </div>
+      <div class="study-run">
+        <button id="qa-lookup" class="action"><svg><use href="#i-search"/></svg>查找依据</button>
+        <button id="qa-send" class="primary"><svg><use href="#i-spark"/></svg>AI 回答</button>
+      </div>
+      <p class="study-hint" id="qa-hint"></p>
+    </section>
+    <section class="study-output" id="qa-result">
+      <div id="qa-answer" aria-live="polite" hidden></div>
+      <div id="qa-findings"></div>
+    </section>
+  </template>
+  <template id="path-template">
+    <section class="study-form">
+      <div class="study-field">
+        <label for="path-start">从哪里开始</label>
+        <select id="path-start"></select>
+      </div>
+      <div class="study-field">
+        <label for="path-target">目标知识点</label>
+        <select id="path-target"></select>
+      </div>
+      <div class="study-field">
+        <label for="path-goal">学习目标 <small>选填，供 AI 规划使用</small></label>
+        <textarea id="path-goal" rows="3" maxlength="300" placeholder="例如，我是初学者，希望能用一个例子讲清原理。"></textarea>
+      </div>
+      <button class="primary" id="plan-ai"><svg><use href="#i-spark"/></svg>AI 规划与自测</button>
+      <p class="study-hint">路线根据当前筛选自动生成。AI 可按目标调整顺序，为每一步设计任务和自测题。</p>
+      <button id="resume-path" class="study-link" hidden>打开本页上次的 AI 路径</button>
+    </section>
+    <section class="study-output" id="path-result"></section>
+  </template>
   <noscript>请启用 JavaScript 浏览知识图谱。</noscript>
     <dialog id="guide" aria-labelledby="guide-title">
       <header class="dialog-head row"><h2 id="guide-title">如何探索图谱</h2><button class="subtle compact" id="close-guide" autofocus>关闭</button></header>
       <div class="instructions">
+        <p><b>提问与学习</b>　选中知识点或连线后打开「图谱问答」。用「学习路径」查看学习顺序，在详情中标记进度。</p>
         <p><b>创建图谱</b>　上传资料、输入主题，或从知识库选择已有资料。确认发送后，浏览器才会调用所选模型。也可以直接打开示例，无需密钥。</p>
         <p><b>编辑个人图谱</b>　先打开「我的图谱」，也可将示例存为个人副本。用「新增」添加知识点或关系，选中节点或连线后可在详情下方编辑、删除。撤销可恢复最近一次修改。</p>
         <p><b>更新与扩展</b>　「更新资料」可追加、替换或移除文档，只向模型发送新增或替换的正文。「AI 扩展」只发送选中知识点的名称，生成的关系没有文档依据。两种操作都可以先预览后保存。</p>
@@ -296,6 +357,6 @@
       </div>
     </dialog>
   <script src="assets/vendor/cytoscape-3.35.1.min.js"></script>
-  <script type="module" src="assets/graph.js?v=22"></script>
+  <script type="module" src="assets/graph.js?v=23"></script>
 </body>
 </html>

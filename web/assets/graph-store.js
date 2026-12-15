@@ -3,6 +3,13 @@ import {defaultTypes} from "./graph-core.js?v=22";
 
 const nodeTypes = new Set(defaultTypes);
 
+// 未学习是默认值，旧备份和没有学习记录的节点仍使用原来的结构。
+function studyFields(study) {
+  if (study === undefined) return {};
+  check(study === "learning" || study === "mastered", "图谱包含未知的学习状态。");
+  return {study};
+}
+
 function check(ok, message = "图谱格式不正确，请选择由 StudyLens 导出的 JSON 文件。") {
   if (!ok) throw new Error(message);
 }
@@ -74,7 +81,7 @@ function cleanGraph(value) {
     return {
       id, label: text(n.label, 128), type: n.type,
       aliases: list(n.aliases ?? [], 20).map((a) => text(a, 200)),
-      description: text(n.description, 1024, true), ...provenance(n),
+      description: text(n.description, 1024, true), ...provenance(n), ...studyFields(n.study),
     };
   });
   check(nodes.length, "图谱中没有知识点。");
@@ -110,6 +117,8 @@ function summary({id, title, mode, updatedAt, nodes, edges, documents}) {
   return {
     id, title, mode, updatedAt, nodeCount: nodes.length, edgeCount: edges.length,
     docCount: documents.length, preview: nodes.slice(0, 12).map((n) => n.type),
+    mastered: nodes.filter(n => n.study === "mastered").length,
+    learning: nodes.filter(n => n.study === "learning").length,
   };
 }
 
@@ -215,9 +224,16 @@ async function changeGraph({id, updatedAt}, operation, value) {
       }
       if (operation === "rename") {
         write({...current, title: value}, current.canUndo ?? false);
+      } else if (operation === "study") {
+        const node = current.nodes.find(n => n.id === value.nodeId);
+        if (!node) { error = "知识点已不存在，请刷新后重试。"; return; }
+        if (value.study) node.study = value.study;
+        else delete node.study;
+        write(current, current.canUndo ?? false);
       } else if (operation === "update") {
-        undo.put(current);
-        write(value, true);
+        // 内容保存后节点按数组位置重新编号。保留反向映射，使撤销内容时仍能沿用后续学习进度。
+        undo.put({...current, previousIds: value.ids});
+        write(value.content, true);
       } else {
         const previous = undo.get(id);
         previous.onsuccess = () => {
@@ -226,7 +242,17 @@ async function changeGraph({id, updatedAt}, operation, value) {
             return;
           }
           // 重命名独立于内容编辑。撤销只恢复上一份内容，并消费掉这次机会。
-          write({...previous.result, title: current.title}, false);
+          const {previousIds, ...restored} = previous.result;
+          if (previousIds) {
+            const byId = new Map(restored.nodes.map(n => [n.id, n]));
+            current.nodes.forEach((n, i) => {
+              const target = byId.get(previousIds[i]);
+              if (!target) return;
+              if (n.study) target.study = n.study;
+              else delete target.study;
+            });
+          }
+          write({...restored, title: current.title}, false);
           undo.delete(id);
         };
       }
@@ -237,7 +263,11 @@ async function changeGraph({id, updatedAt}, operation, value) {
 }
 
 export async function updateGraph(graph) {
-  return changeGraph(graph, "update", cleanGraph(graph));
+  return changeGraph(graph, "update", {content: cleanGraph(graph), ids: graph.nodes.map(n => n.id)});
+}
+
+export async function markStudy(graph, nodeId, study) {
+  return changeGraph(graph, "study", {nodeId, ...studyFields(study)});
 }
 
 export async function undoGraph(graph) {

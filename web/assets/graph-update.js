@@ -1,7 +1,7 @@
 import {el, openDocument} from "./source.js";
 import {readGraphFile} from "./graph-files.js";
 import {mergeDocuments, mergeExpansion} from "./graph-merge.js";
-import {requestGraph} from "./graph-request.js";
+import {requestGraph} from "./graph-request.js?v=23";
 import {types} from "./graph-core.js?v=22";
 
 const $ = (id) => document.getElementById(id);

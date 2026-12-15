@@ -121,7 +121,11 @@ export function parseDocument(name, bytes, docId) {
   }
   // 与 Python 基线一致：CRLF 与 LF 归一到 LF，分段和行号不随检出设置变化。
   content = content.replace(/\r\n?/g, "\n");
+  return chunkText(name, content, docId, suffix === ".md");
+}
 
+// 图谱文档已校验并提取为文本。复用查笔记的分段和行号算法。
+export function chunkText(name, content, docId, markdown = /\.(md|markdown)$/i.test(name)) {
   const chunks = [];
   let section = "正文";
   let block = [];
@@ -131,7 +135,7 @@ export function parseDocument(name, bytes, docId) {
   for (let index = 0; index < lines.length; index += 1) {
     const line = lines[index];
     const number = index + 1;
-    const heading = inCode || suffix !== ".md" ? null : matchHeading(line);
+    const heading = inCode || !markdown ? null : matchHeading(line);
     if (heading !== null) {
       flushBlock(chunks, { id: docId, name }, section, block, blockStart);
       block = [];

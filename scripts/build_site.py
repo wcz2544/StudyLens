@@ -42,6 +42,7 @@ REQUIRED = (
     "assets/graph-generate.js", "assets/graph-store.js", "assets/graph-files.js",
     "assets/graph-update.js", "assets/graph-update.css", "assets/graph-request.js",
     "assets/graph-merge.js", "assets/graph-edit.js", "assets/graph-edit.css",
+    "assets/graph-learn.js", "assets/graph-learn.css", "assets/graph-route.js", "assets/graph-qa.js",
     "assets/vendor/document-readers.min.js", "assets/vendor/document-readers-LICENSE.txt",
     "assets/vendor/pdf-6.5.438.min.js", "assets/vendor/pdf.worker-6.5.438.min.js",
     "assets/vendor/pdf-cmaps-6.5.438.zip",

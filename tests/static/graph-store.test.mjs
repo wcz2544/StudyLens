@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {
-  deleteGraph, exportGraph, getGraph, importGraph, listGraphs, renameGraph, saveGraph, undoGraph, updateGraph,
+  deleteGraph, exportGraph, getGraph, importGraph, listGraphs, markStudy, renameGraph, saveGraph, undoGraph, updateGraph,
 } from "../../web/assets/graph-store.js";
 
 function graph() {
@@ -198,6 +198,26 @@ test("旧版本不能覆盖新改动或消耗撤销，删除后不再保留快�
   assert.deepEqual(await listGraphs(), []);
   await assert.rejects(updateGraph(current), /已被删除/);
   await assert.rejects(undoGraph(current), /已被删除/);
+});
+
+test("删除后重编号，随后标记进度，撤销能找回原节点并保留正确的进度", async (t) => {
+  memoryStore(t);
+  let saved = await saveGraph(graph());
+  saved = await markStudy(saved, "n1", "learning");
+  assert.equal(saved.canUndo, false);
+  const edited = await updateGraph({...saved, nodes: saved.nodes.slice(1), edges: []});
+  const studied = await markStudy(edited, "n1", "mastered");
+  await assert.rejects(markStudy(edited, "n1", "learning"), /其他页面更新/);
+  const restored = await undoGraph(studied);
+  assert.deepEqual(restored.nodes.map(n => [n.label,n.study]), [["线性代数","learning"],["向量","mastered"]]);
+  assert.equal(restored.canUndo, false);
+  assert.deepEqual(importGraph(exportGraph(restored)).nodes, restored.nodes);
+  assert.equal((await listGraphs())[0].mastered, 1);
+  const reset = await markStudy(restored, "n2", undefined);
+  assert.equal(reset.nodes[1].study, undefined);
+  assert.equal((await listGraphs())[0].learning, 1);
+  await assert.rejects(markStudy(reset, "n9", "mastered"), /不存在/);
+  await assert.rejects(markStudy(reset, "n1", "unknown"), /学习状态/);
 });
 
 test("拒绝更新缺少本地编号、版本或引文失效的图谱", async () => {

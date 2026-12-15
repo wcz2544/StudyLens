@@ -77,6 +77,7 @@ export function changeRecord(context, values) {
   const id = old?.id ?? "n" + number;
   next.nodes[old ? index : next.nodes.length] = {
     id, type, label, aliases: aliasesOf(values.aliases, label, old?.aliases),
+    ...(old?.study ? {study: old.study} : {}),
     description: text(values.description, "description", "节点说明", 1024, true), origin: "manual", evidence: old?.evidence ?? [],
   };
   if (!old && values.connect) {

@@ -1,9 +1,10 @@
 import {el, openDocument} from "./source.js";
 import {types, defaultTypes, withSources, filterGraph, searchNodes, neighborhood, related, namesNode} from "./graph-core.js?v=22";
 import {createView} from "./graph-view.js?v=22";
-import {getGraph, exportGraph, saveGraph, updateGraph, undoGraph} from "./graph-store.js?v=22";
-import {editRecord} from "./graph-edit.js";
-import {changeMaterials, expandNode} from "./graph-update.js";
+import {getGraph, exportGraph, saveGraph, updateGraph, undoGraph} from "./graph-store.js?v=23";
+import {editRecord} from "./graph-edit.js?v=23";
+import {changeMaterials, expandNode} from "./graph-update.js?v=23";
+import {createStudy} from "./graph-learn.js";
 import {exampleGraph, examples} from "./graph-examples.js";
 
 const $ = (id) => document.getElementById(id);
@@ -178,6 +179,21 @@ function init(data, personal = false) {
     }
   }
   indexGraph(data, location.hash.slice(1));
+  const study = createStudy({
+    graph: data, demo: personal ? null : communication ? "communication" : demo, icon, notify,
+    jump(id) {
+      focused = true;
+      if (filtered.nodes.some(n => n.id === id)) choose(id);
+      else {
+        // 全部进度允许定位被筛选隐藏的节点。恢复可见范围后再展示详情。
+        sources = new Set(docs.keys());
+        categories = new Set(defaultTypes);
+        supplements.checked = true;
+        current = id;
+        applyFilters(true);
+      }
+    },
+  });
 
   function readColors() {
     for (const item of $("types").children) {
@@ -260,6 +276,7 @@ function init(data, personal = false) {
       item.querySelector(".type-count").textContent = available.nodes.filter((n) => n.type === type).length;
     }
     filtered = filterGraph(all, sources, categories, supplements.checked);
+    study.reset(data, filtered, sources);
     // 切换资料后优先选择有邻居的概念，避免聚焦在筛选产生的孤点上。
     if (!filtered.nodes.some((n) => n.id === current) ||
         (!initial && filtered.edges.length && !related(filtered.edges, current).length)) {
@@ -382,6 +399,8 @@ function init(data, personal = false) {
       inspector.append(names);
     }
     inspector.append(el("p", "description", n.description));
+    const status = study.select(n);
+    if (status) inspector.append(status);
     const neighbors = related(filtered.edges, current);
     const connections = group("关联知识", neighbors.length, "graph");
     for (const {edge, other} of neighbors) {
@@ -406,6 +425,7 @@ function init(data, personal = false) {
   function showEdge(id) {
     const edge = visible.edges.find((e) => e.id === id);
     if (!edge) return;
+    study.select(edge);
     view.select(current, id);
     const heading = el("div", "detail-heading");
     const title = el("h2");
@@ -536,7 +556,7 @@ try {
       init(exampleGraph(demo, (await resource("./samples.json")).corpora[0].files));
     } else init(await resource("./graph.json"));
   } else {
-    const {startHome} = await import("./graph-home.js?v=22");
+    const {startHome} = await import("./graph-home.js?v=23");
     startHome({icon, button, resource, openTemporary: graph => init(graph, true)});
   }
 } catch {
